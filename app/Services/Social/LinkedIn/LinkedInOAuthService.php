@@ -36,7 +36,7 @@ class LinkedInOAuthService implements OAuthProviderInterface, ProfileDiscoveryIn
         ];
 
         // Community Management API scopes require LinkedIn App Review; opt-in via .env
-        if (filter_var(env('LINKEDIN_ORG_SCOPES', false), FILTER_VALIDATE_BOOLEAN)) {
+        if (filter_var(config('services.linkedin.org_scopes', false), FILTER_VALIDATE_BOOLEAN)) {
             $scopes[] = 'w_organization_social';
             $scopes[] = 'r_organization_social';
         }

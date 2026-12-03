@@ -12,6 +12,11 @@ Artisan::command('inspire', function () {
 // Publishing Scheduler: Claims and dispatches due social posts every minute
 Schedule::job(new DispatchDuePostsJob())->everyMinute();
 
+// Shared/Cloud Hosting Queue Worker: Process 'publishing' and 'default' queues without Supervisor
+Schedule::command('queue:work --queue=publishing,default --stop-when-empty --max-time=50 --tries=3')
+    ->everyMinute()
+    ->withoutOverlapping();
+
 // Automatic Profile Analytics Sync (every 2 hours)
 Schedule::call(function () {
     $profiles = \App\Models\SocialProfile::where('publishing_enabled', true)->where('is_active', true)->get();

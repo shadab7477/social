@@ -97,13 +97,35 @@ Route::middleware(['auth', 'super_admin'])->prefix('admin')->group(function () {
     Route::get('/', \App\Livewire\Admin\AdminDashboard::class)->name('admin.dashboard');
 });
 
-// Background Cron Runner Trigger (for shared hosting or external cron services)
-Route::get('/cron/run', function () {
+// Background Cron Runner Trigger (for Hostinger shared/cloud hosting cron URL)
+Route::get('/cron/run', function (\Illuminate\Http\Request $request) {
+    $expectedSecret = config('app.cron_secret');
+    if (!empty($expectedSecret)) {
+        $provided = (string) ($request->query('token') ?? $request->header('X-Cron-Secret', ''));
+        if (!hash_equals((string) $expectedSecret, $provided)) {
+            abort(403, 'Invalid cron token.');
+        }
+    }
+
     \Illuminate\Support\Facades\Artisan::call('schedule:run');
+    $scheduleOutput = trim(\Illuminate\Support\Facades\Artisan::output());
+
+    $queueOutput = '';
+    if (config('queue.default') !== 'sync') {
+        \Illuminate\Support\Facades\Artisan::call('queue:work', [
+            '--queue' => 'publishing,default',
+            '--stop-when-empty' => true,
+            '--max-time' => 45,
+            '--tries' => 3,
+        ]);
+        $queueOutput = trim(\Illuminate\Support\Facades\Artisan::output());
+    }
+
     return response()->json([
         'status' => 'success',
-        'message' => 'Scheduler executed successfully',
-        'output' => trim(\Illuminate\Support\Facades\Artisan::output()),
+        'message' => 'Scheduler and queue executed successfully',
+        'schedule_output' => $scheduleOutput,
+        'queue_output' => $queueOutput,
     ]);
 })->name('cron.run');
 

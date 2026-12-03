@@ -29,7 +29,7 @@ class LinkedInPublishingService implements SocialProviderInterface, PublishingPr
 
     protected function getApiVersion(): string
     {
-        return env('LINKEDIN_API_VERSION') ?: now()->subMonths(2)->format('Ym');
+        return config('services.linkedin.api_version') ?: now()->subMonths(2)->format('Ym');
     }
 
     public function publish(SocialProfile $profile, PublishingPayloadDTO $payload): PublishingResultDTO

@@ -23,7 +23,7 @@ class MediaStorageService
         ?int $folderId = null,
         ?string $disk = null
     ): MediaAsset {
-        $storageDisk = $disk ?? (env('CLOUDFLARE_R2_ACCESS_KEY_ID') ? 'r2' : 'public');
+        $storageDisk = $disk ?? (config('filesystems.disks.r2.key') ? 'r2' : 'public');
         $fileName = $file->getClientOriginalName();
         $mimeType = $file->getMimeType() ?: 'application/octet-stream';
         $fileSize = $file->getSize();
