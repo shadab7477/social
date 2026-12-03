@@ -12,17 +12,20 @@ use App\Services\Social\DTOs\OAuthTokenDTO;
 use App\Services\Social\Registry\PlatformCapabilityRegistry;
 use Exception;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class FacebookOAuthService implements SocialProviderInterface, OAuthProviderInterface, ProfileDiscoveryInterface
 {
     protected string $graphVersion = 'v20.0';
     protected string $appId;
     protected string $appSecret;
+    protected string $configId;
 
     public function __construct()
     {
         $this->appId = (string) config('services.facebook.client_id', env('META_APP_ID', ''));
         $this->appSecret = (string) config('services.facebook.client_secret', env('META_APP_SECRET', ''));
+        $this->configId = (string) config('services.facebook.config_id', env('META_LOGIN_CONFIG_ID', ''));
     }
 
     public function getPlatform(): SocialPlatform
@@ -35,30 +38,49 @@ class FacebookOAuthService implements SocialProviderInterface, OAuthProviderInte
         return PlatformCapabilityRegistry::getCapabilities(SocialPlatform::FACEBOOK);
     }
 
-    public function getAuthorizationUrl(OAuthTransaction $transaction): string
+    /**
+     * Resolve configured Meta OAuth permission scopes.
+     *
+     * @return array<int, string>
+     */
+    public function getConfiguredScopes(): array
     {
         $configuredScopes = config('services.facebook.scopes');
         if (is_array($configuredScopes)) {
-            $scopes = $configuredScopes;
-        } elseif (is_string($configuredScopes) && !empty($configuredScopes)) {
-            $scopes = array_filter(array_map('trim', explode(',', $configuredScopes)));
-        } else {
-            $scopes = [
-                'pages_show_list',
-                'pages_read_engagement',
-                'pages_manage_posts',
-                'instagram_basic',
-                'instagram_content_publish',
-            ];
+            return array_values(array_filter(array_map('trim', $configuredScopes)));
         }
 
-        $params = http_build_query([
+        if (is_string($configuredScopes) && !empty($configuredScopes)) {
+            return array_values(array_filter(array_map('trim', explode(',', $configuredScopes))));
+        }
+
+        return [
+            'pages_show_list',
+            'pages_read_engagement',
+            'pages_manage_posts',
+            'instagram_basic',
+            'instagram_content_publish',
+        ];
+    }
+
+    public function getAuthorizationUrl(OAuthTransaction $transaction): string
+    {
+        $query = [
             'client_id' => $this->appId,
             'redirect_uri' => $transaction->redirect_url,
             'state' => $transaction->state_token,
-            'scope' => implode(',', $scopes),
             'response_type' => 'code',
-        ]);
+        ];
+
+        // Facebook Login for Business uses config_id instead of raw scope query parameters.
+        if (!empty($this->configId)) {
+            $query['config_id'] = $this->configId;
+            $query['override_default_response_type'] = 'true';
+        } else {
+            $query['scope'] = implode(',', $this->getConfiguredScopes());
+        }
+
+        $params = http_build_query($query);
 
         return "https://www.facebook.com/{$this->graphVersion}/dialog/oauth?{$params}";
     }
@@ -103,7 +125,7 @@ class FacebookOAuthService implements SocialProviderInterface, OAuthProviderInte
         return new OAuthTokenDTO(
             accessToken: $accessToken,
             expiresAt: now()->addSeconds((int)$expiresIn),
-            scopes: ['pages_show_list', 'pages_manage_posts', 'instagram_basic', 'instagram_content_publish'],
+            scopes: $this->getConfiguredScopes(),
             accountId: $userData['id'] ?? 'unknown',
             accountName: $userData['name'] ?? 'Facebook User',
             accountEmail: $userData['email'] ?? null,
@@ -121,55 +143,67 @@ class FacebookOAuthService implements SocialProviderInterface, OAuthProviderInte
     public function discoverProfiles(OAuthTokenDTO $token): array
     {
         $profiles = [];
+        $nextUrl = "https://graph.facebook.com/{$this->graphVersion}/me/accounts";
+        $queryParams = [
+            'fields' => 'id,name,category,access_token,picture.type(large),instagram_business_account{id,username,name,profile_picture_url},connected_instagram_account{id,username,profile_picture_url}',
+            'limit' => 100,
+        ];
 
-        // Fetch manageable Facebook Pages
-        $accountsResponse = Http::withToken($token->accessToken)
-            ->get("https://graph.facebook.com/{$this->graphVersion}/me/accounts", [
-                'fields' => 'id,name,category,access_token,picture.type(large),instagram_business_account{id,username,profile_picture_url}',
-                'limit' => 100,
-            ]);
+        do {
+            $accountsResponse = $queryParams !== null
+                ? Http::withToken($token->accessToken)->get($nextUrl, $queryParams)
+                : Http::withToken($token->accessToken)->get($nextUrl);
 
-        if (!$accountsResponse->successful()) {
-            return $profiles;
-        }
+            if (!$accountsResponse->successful()) {
+                $errorMsg = $accountsResponse->json('error.message') ?? 'Failed to fetch manageable Facebook Pages from Meta Graph API.';
+                Log::warning('Meta me/accounts profile discovery failed', [
+                    'status' => $accountsResponse->status(),
+                    'error' => $errorMsg,
+                ]);
+                throw new Exception("Meta Graph API error: {$errorMsg}");
+            }
 
-        $pages = $accountsResponse->json('data') ?? [];
+            $pages = $accountsResponse->json('data') ?? [];
 
-        foreach ($pages as $page) {
-            // Discovered Facebook Page
-            $profiles[] = new DiscoveredProfileDTO(
-                platform: SocialPlatform::FACEBOOK->value,
-                profileId: (string)$page['id'],
-                name: (string)$page['name'],
-                username: null,
-                avatarUrl: $page['picture']['data']['url'] ?? null,
-                profileUrl: "https://facebook.com/{$page['id']}",
-                accessToken: $page['access_token'] ?? null, // Permanent Page Token
-                capabilities: PlatformCapabilityRegistry::getCapabilities(SocialPlatform::FACEBOOK),
-                metadata: [
-                    'category' => $page['category'] ?? 'General',
-                ]
-            );
-
-            // Discovered linked Instagram Professional Account (if present)
-            if (!empty($page['instagram_business_account'])) {
-                $ig = $page['instagram_business_account'];
+            foreach ($pages as $page) {
                 $profiles[] = new DiscoveredProfileDTO(
-                    platform: SocialPlatform::INSTAGRAM->value,
-                    profileId: (string)$ig['id'],
-                    name: (string)($ig['username'] ?? $page['name']),
-                    username: (string)($ig['username'] ?? ''),
-                    avatarUrl: $ig['profile_picture_url'] ?? $page['picture']['data']['url'] ?? null,
-                    profileUrl: "https://instagram.com/" . ($ig['username'] ?? ''),
-                    accessToken: $page['access_token'] ?? null, // Uses linked Page access token
-                    capabilities: PlatformCapabilityRegistry::getCapabilities(SocialPlatform::INSTAGRAM),
+                    platform: SocialPlatform::FACEBOOK->value,
+                    profileId: (string) $page['id'],
+                    name: (string) $page['name'],
+                    username: null,
+                    avatarUrl: $page['picture']['data']['url'] ?? null,
+                    profileUrl: "https://facebook.com/{$page['id']}",
+                    accessToken: $page['access_token'] ?? null,
+                    capabilities: PlatformCapabilityRegistry::getCapabilities(SocialPlatform::FACEBOOK),
                     metadata: [
-                        'linked_facebook_page_id' => $page['id'],
-                        'linked_facebook_page_name' => $page['name'],
+                        'category' => $page['category'] ?? 'General',
                     ]
                 );
+
+                // Discover linked Instagram Professional Account (either Business or Creator link)
+                $ig = $page['instagram_business_account'] ?? $page['connected_instagram_account'] ?? null;
+                if (!empty($ig) && !empty($ig['id'])) {
+                    $igUsername = (string) ($ig['username'] ?? '');
+                    $profiles[] = new DiscoveredProfileDTO(
+                        platform: SocialPlatform::INSTAGRAM->value,
+                        profileId: (string) $ig['id'],
+                        name: (string) ($igUsername ?: ($ig['name'] ?? $page['name'])),
+                        username: $igUsername,
+                        avatarUrl: $ig['profile_picture_url'] ?? $page['picture']['data']['url'] ?? null,
+                        profileUrl: $igUsername ? "https://instagram.com/{$igUsername}" : null,
+                        accessToken: $page['access_token'] ?? null,
+                        capabilities: PlatformCapabilityRegistry::getCapabilities(SocialPlatform::INSTAGRAM),
+                        metadata: [
+                            'linked_facebook_page_id' => $page['id'],
+                            'linked_facebook_page_name' => $page['name'],
+                        ]
+                    );
+                }
             }
-        }
+
+            $nextUrl = $accountsResponse->json('paging.next');
+            $queryParams = null;
+        } while (!empty($nextUrl));
 
         return $profiles;
     }

@@ -153,4 +153,93 @@ class ClientConnectFeatureTest extends TestCase
             'name' => 'Client Main Page',
         ]);
     }
+
+    public function test_client_oauth_error_redirects_back_to_client_connect_page(): void
+    {
+        $owner = User::factory()->create();
+        $workspace = Workspace::create([
+            'owner_id' => $owner->id,
+            'name' => 'Acme Client Four',
+            'is_active' => true,
+        ]);
+
+        $response = $this->withSession([
+            'client_connect_uuid' => $workspace->uuid,
+        ])->get(route('oauth.callback', [
+            'platform' => 'facebook',
+            'error' => 'access_denied',
+            'error_description' => 'App not active: This app is not currently accessible.',
+        ]));
+
+        $response->assertRedirect(route('client-connect.show', ['uuid' => $workspace->uuid]));
+        $response->assertSessionHas('error');
+    }
+
+    public function test_client_oauth_with_zero_discovered_profiles_shows_actionable_error(): void
+    {
+        $owner = User::factory()->create();
+        $workspace = Workspace::create([
+            'owner_id' => $owner->id,
+            'name' => 'Acme Client Five',
+            'is_active' => true,
+        ]);
+
+        OAuthTransaction::create([
+            'state_token' => 'client_empty_profiles_token',
+            'workspace_id' => $workspace->id,
+            'user_id' => $owner->id,
+            'platform' => 'facebook',
+            'redirect_url' => route('oauth.callback', ['platform' => 'facebook']),
+            'is_consumed' => false,
+            'expires_at' => now()->addMinutes(15),
+        ]);
+
+        $mockProvider = Mockery::mock(FacebookOAuthService::class);
+        $mockProvider->shouldReceive('handleCallback')->once()->andReturn(new OAuthTokenDTO(
+            accessToken: 'client_fb_token',
+            refreshToken: null,
+            expiresAt: now()->addDays(60),
+            refreshTokenExpiresAt: null,
+            scopes: ['pages_show_list'],
+            accountId: 'client_fb_user_empty',
+            accountName: 'Empty Page User',
+            accountEmail: null,
+            avatarUrl: null,
+            raw: [],
+        ));
+        $mockProvider->shouldReceive('discoverProfiles')->once()->andReturn([]);
+
+        $this->instance(FacebookOAuthService::class, $mockProvider);
+
+        $response = $this->withSession([
+            'client_connect_uuid' => $workspace->uuid,
+            'client_connect_state' => 'client_empty_profiles_token',
+            'client_connect_workspace_id' => $workspace->id,
+        ])->get(route('oauth.callback', [
+            'platform' => 'facebook',
+            'state' => 'client_empty_profiles_token',
+            'code' => 'fb_code_123',
+        ]));
+
+        $response->assertRedirect(route('client-connect.show', ['uuid' => $workspace->uuid]));
+        $response->assertSessionHas('error');
+    }
+
+    public function test_facebook_oauth_uses_config_id_when_meta_login_config_id_is_configured(): void
+    {
+        config()->set('services.facebook.client_id', '1234567890');
+        config()->set('services.facebook.config_id', '987654321098765');
+
+        $transaction = new OAuthTransaction([
+            'state_token' => 'state_abc',
+            'redirect_url' => 'https://postsync.cloud/oauth/callback/facebook',
+        ]);
+
+        $service = new FacebookOAuthService();
+        $url = $service->getAuthorizationUrl($transaction);
+
+        $this->assertStringContainsString('config_id=987654321098765', $url);
+        $this->assertStringContainsString('override_default_response_type=true', $url);
+        $this->assertStringNotContainsString('scope=', $url);
+    }
 }

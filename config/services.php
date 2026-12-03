@@ -34,6 +34,7 @@ return [
     'facebook' => [
         'client_id' => env('META_APP_ID'),
         'client_secret' => env('META_APP_SECRET'),
+        'config_id' => env('META_LOGIN_CONFIG_ID'),
         'redirect' => env('META_REDIRECT_URI', env('APP_URL', 'http://localhost:8000') . '/oauth/callback/facebook'),
         'verify_token' => env('META_WEBHOOK_VERIFY_TOKEN', 'postsync_meta_verify_2026'),
         'scopes' => env('META_SCOPES', 'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish'),

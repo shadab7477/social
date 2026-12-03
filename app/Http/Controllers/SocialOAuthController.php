@@ -105,7 +105,24 @@ class SocialOAuthController extends Controller
         // Check for provider-side cancellation or error
         if ($request->has('error')) {
             $errorDesc = $request->get('error_description') ?? $request->get('error');
-            return redirect()->route('social-accounts.index')->with('error', "Authorization cancelled: {$errorDesc}");
+            $clientUuid = session('client_connect_uuid');
+
+            if (!$clientUuid && $request->filled('state') && !$request->user()) {
+                $pendingTx = OAuthTransaction::with('workspace')->where('state_token', $request->get('state'))->first();
+                $clientUuid = $pendingTx?->workspace?->uuid;
+            }
+
+            $friendlyError = "Authorization cancelled: {$errorDesc}";
+            if (stripos((string) $errorDesc, 'not active') !== false || stripos((string) $errorDesc, 'not currently accessible') !== false) {
+                $friendlyError = "Meta App is currently in Development Mode ({$errorDesc}). Only App Admins/Developers/Testers can connect until Meta Business Verification & App Review are approved and the app is switched to Live Mode.";
+            }
+
+            if ($clientUuid) {
+                return redirect()->route('client-connect.show', ['uuid' => $clientUuid])
+                    ->with('error', $friendlyError);
+            }
+
+            return redirect()->route('social-accounts.index')->with('error', $friendlyError);
         }
 
         $stateToken = $request->get('state');
@@ -186,6 +203,22 @@ class SocialOAuthController extends Controller
 
             // 8. Discover available profiles / pages
             $discoveredProfiles = $oauthProvider->discoverProfiles($tokenDto);
+
+            // Handle empty discovery cleanly so neither clients nor agencies hit dead-ends
+            if (empty($discoveredProfiles)) {
+                $emptyMsg = "Connected '{$connection->account_name}', but no manageable pages or linked Instagram Business/Creator accounts were returned. Verify that: (1) You selected your Pages/Accounts on the consent screen, (2) You have Admin/Full control on the Facebook Page, and (3) Any Instagram account is set to Professional (Business/Creator) and linked to that Facebook Page.";
+
+                if ($isClientConnect) {
+                    $clientUuid = session('client_connect_uuid') ?? $transaction->workspace?->uuid;
+                    session()->forget(['client_connect_uuid', 'client_connect_state', 'client_connect_workspace_id']);
+
+                    return redirect()->route('client-connect.show', ['uuid' => $clientUuid])
+                        ->with('error', $emptyMsg);
+                }
+
+                return redirect()->route('social-accounts.index')
+                    ->with('error', $emptyMsg);
+            }
 
             // 9. Client Connect Flow: Automatically import profiles into client workspace
             if ($isClientConnect) {
