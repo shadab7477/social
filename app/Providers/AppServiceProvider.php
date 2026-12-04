@@ -45,7 +45,7 @@ class AppServiceProvider extends ServiceProvider
             || str_ends_with($host, '.test')
             || str_ends_with($host, '.local');
 
-        if (!$isLocalHost && (request()->isSecure() || str_starts_with((string) config('app.url'), 'https://'))) {
+        if (!$isLocalHost && request()->isSecure()) {
             URL::forceScheme('https');
         }
     }
