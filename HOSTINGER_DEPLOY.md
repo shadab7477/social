@@ -23,11 +23,11 @@ APP_ENV=production
 APP_KEY=base64:...
 APP_DEBUG=false
 APP_TIMEZONE=Asia/Kolkata
-APP_URL=https://postsync.cloud
+APP_URL=https://socialhubpost.com
 CRON_SECRET=replace_with_random_32_char_secret
 
 DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
+DB_HOST=localhost
 DB_PORT=3306
 DB_DATABASE=your_hostinger_db
 DB_USERNAME=your_hostinger_user
@@ -48,13 +48,13 @@ MAIL_FROM_NAME="PostSync SaaS"
 
 META_APP_ID=...
 META_APP_SECRET=...
-META_REDIRECT_URI="https://postsync.cloud/oauth/callback/facebook"
+META_REDIRECT_URI="https://socialhubpost.com/oauth/callback/facebook"
 ```
 
 > **Important for Git users:** Because `.env` was tracked historically in git, run `git update-index --skip-worktree .env` in Hostinger SSH (or edit `.env` after `git pull`) so pulls do not overwrite production credentials.
 
 ## 4. Run Initial Deployment Commands (Hostinger SSH)
-Open **hPanel -> Advanced -> SSH Access**, `cd` into your project folder (`cd ~/domains/postsync.cloud/public_html`), and run:
+Open **hPanel -> Advanced -> SSH Access**, `cd` into your project folder (`cd ~/domains/socialhubpost.com/public_html`), and run:
 ```bash
 bash deploy-hostinger.sh
 ```
@@ -65,11 +65,11 @@ Because shared/cloud hosting does not run long-lived Supervisor workers, configu
 
 - **Recommended (PHP CLI — replace PHP path/folder with your hPanel path):**
   ```bash
-  cd ~/domains/postsync.cloud/public_html && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
+  cd ~/domains/socialhubpost.com/public_html && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
   ```
 - **Alternative (HTTP Cron if SSH/CLI cron is unavailable):**
   ```
-  https://postsync.cloud/cron/run?token=YOUR_CRON_SECRET
+  https://socialhubpost.com/cron/run?token=YOUR_CRON_SECRET
   ```
   `schedule:run` and `/cron/run` both process the `publishing` and `default` queues every minute using `--stop-when-empty`.
 
