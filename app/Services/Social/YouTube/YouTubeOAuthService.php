@@ -52,7 +52,7 @@ class YouTubeOAuthService implements OAuthProviderInterface, ProfileDiscoveryInt
     {
         $clientId = config('services.google.client_id', env('GOOGLE_CLIENT_ID', 'mock_google_client_id'));
         $clientSecret = config('services.google.client_secret', env('GOOGLE_CLIENT_SECRET', 'mock_google_secret'));
-        $redirectUri = route('oauth.callback', ['platform' => 'youtube']);
+        $redirectUri = $transaction->redirect_url ?? route('oauth.callback', ['platform' => 'youtube']);
 
         // Mock token for testing
         if (app()->environment('testing') && !config('services.youtube.live_oauth', false)) {

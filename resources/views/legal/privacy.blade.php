@@ -5,13 +5,13 @@
     <div class="row justify-content-center">
         <div class="col-lg-9">
             <h1 class="fw-bold mb-2">Privacy Policy for PostSync SaaS</h1>
-            <p class="text-muted">Application: <strong>PostSync SaaS</strong> | Domain: <code>postsync.cloud</code> | Last updated: {{ date('F d, Y') }}</p>
+            <p class="text-muted">Application: <strong>PostSync SaaS</strong> | Domain: <code>socialhubpost.com</code> | Last updated: {{ date('F d, Y') }}</p>
 
             <hr class="my-4">
 
             <div class="content lh-lg text-secondary">
                 <h5 class="fw-bold text-dark mt-4">1. Introduction & Overview</h5>
-                <p>Welcome to <strong>PostSync SaaS</strong> (accessible at <a href="https://postsync.cloud">https://postsync.cloud</a>). PostSync SaaS is an enterprise social media management, publishing, and scheduling software-as-a-service (SaaS) platform built for content creators, digital marketing agencies, and businesses. We respect your privacy and are committed to protecting your personal data, connected social channels, and authorized account tokens.</p>
+                <p>Welcome to <strong>PostSync SaaS</strong> (accessible at <a href="https://socialhubpost.com">https://socialhubpost.com</a>). PostSync SaaS is an enterprise social media management, publishing, and scheduling software-as-a-service (SaaS) platform built for content creators, digital marketing agencies, and businesses. We respect your privacy and are committed to protecting your personal data, connected social channels, and authorized account tokens.</p>
 
                 <h5 class="fw-bold text-dark mt-4">2. Application Purpose & How PostSync SaaS Operates</h5>
                 <p>PostSync SaaS provides unified scheduling, drafting, multi-tier approvals, media asset management, and analytics across official third-party social networks including YouTube, Meta (Facebook & Instagram), LinkedIn, Google Business, TikTok, X (Twitter), Pinterest, and Bluesky. Users connect their accounts via industry-standard OAuth 2.0 handshakes to grant explicit, user-authorized permissions.</p>
@@ -44,7 +44,7 @@
                 <h5 class="fw-bold text-dark mt-4">5. How You Can Revoke Access to Google & Social Accounts</h5>
                 <p>You have continuous and complete control over your authorized connections:</p>
                 <ul>
-                    <li><strong>Inside PostSync SaaS:</strong> You can disconnect any connected social account or YouTube channel at any time from your <a href="https://postsync.cloud/social-accounts">Social Accounts Settings</a> page, which immediately deletes all stored OAuth tokens from our database.</li>
+                    <li><strong>Inside PostSync SaaS:</strong> You can disconnect any connected social account or YouTube channel at any time from your <a href="https://socialhubpost.com/social-accounts">Social Accounts Settings</a> page, which immediately deletes all stored OAuth tokens from our database.</li>
                     <li><strong>Directly via Google Security:</strong> You can revoke PostSync SaaS's access to your Google account at any time by visiting the official <a href="https://myaccount.google.com/permissions" target="_blank" class="text-decoration-underline text-primary">Google Third-Party Apps & Services Permissions Page</a>.</li>
                 </ul>
 
@@ -60,8 +60,8 @@
                 <p>For any privacy, compliance, or security inquiries regarding PostSync SaaS, please contact our Data Protection and Compliance Team:</p>
                 <div class="p-3 bg-light rounded-3 border my-3">
                     <strong>PostSync SaaS Compliance Team</strong><br>
-                    <strong>Email:</strong> <code>techshad04@gmail.com</code> (or <code>support@postsync.cloud</code>)<br>
-                    <strong>Website:</strong> <a href="https://postsync.cloud">https://postsync.cloud</a><br>
+                    <strong>Email:</strong> <code>techshad04@gmail.com</code> (or <code>support@socialhubpost.com</code>)<br>
+                    <strong>Website:</strong> <a href="https://socialhubpost.com">https://socialhubpost.com</a><br>
                     <strong>Address:</strong> India
                 </div>
             </div>

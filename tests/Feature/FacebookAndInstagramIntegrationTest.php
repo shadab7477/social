@@ -320,9 +320,9 @@ class FacebookAndInstagramIntegrationTest extends TestCase
      */
     public function test_meta_legal_compliance_pages(): void
     {
-        $this->get('/privacy-policy')->assertStatus(200)->assertSee('postsync.cloud');
-        $this->get('/terms')->assertStatus(200)->assertSee('postsync.cloud');
-        $this->get('/data-deletion')->assertStatus(200)->assertSee('postsync.cloud');
+        $this->get('/privacy-policy')->assertStatus(200)->assertSee('socialhubpost.com');
+        $this->get('/terms')->assertStatus(200)->assertSee('socialhubpost.com');
+        $this->get('/data-deletion')->assertStatus(200)->assertSee('socialhubpost.com');
     }
 }
 

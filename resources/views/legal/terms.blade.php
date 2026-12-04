@@ -5,13 +5,13 @@
     <div class="row justify-content-center">
         <div class="col-lg-9">
             <h1 class="fw-bold mb-2">Terms of Service for PostSync SaaS</h1>
-            <p class="text-muted">Application: <strong>PostSync SaaS</strong> | Domain: <code>postsync.cloud</code> | Last updated: {{ date('F d, Y') }}</p>
+            <p class="text-muted">Application: <strong>PostSync SaaS</strong> | Domain: <code>socialhubpost.com</code> | Last updated: {{ date('F d, Y') }}</p>
 
             <hr class="my-4">
 
             <div class="content lh-lg text-secondary">
                 <h5 class="fw-bold text-dark mt-4">1. Agreement to Terms</h5>
-                <p>These Terms of Service constitute a legally binding agreement between you and <strong>PostSync SaaS</strong> (operated via <a href="https://postsync.cloud">https://postsync.cloud</a>). By creating an account, connecting social accounts, or using our services, you agree to be bound by these Terms.</p>
+                <p>These Terms of Service constitute a legally binding agreement between you and <strong>PostSync SaaS</strong> (operated via <a href="https://socialhubpost.com">https://socialhubpost.com</a>). By creating an account, connecting social accounts, or using our services, you agree to be bound by these Terms.</p>
 
                 <h5 class="fw-bold text-dark mt-4">2. Account Responsibility & Multi-Tenancy</h5>
                 <p>You are responsible for maintaining the confidentiality of your workspace login credentials and for all activities that occur under your account. You must notify us immediately of any unauthorized use or security breach.</p>
@@ -49,8 +49,8 @@
                 <p>For questions or notices regarding these Terms, please contact:</p>
                 <div class="p-3 bg-light rounded-3 border my-3">
                     <strong>PostSync SaaS Legal & Compliance Team</strong><br>
-                    <strong>Email:</strong> <code>techshad04@gmail.com</code> (or <code>support@postsync.cloud</code>)<br>
-                    <strong>Website:</strong> <a href="https://postsync.cloud">https://postsync.cloud</a>
+                    <strong>Email:</strong> <code>techshad04@gmail.com</code> (or <code>support@socialhubpost.com</code>)<br>
+                    <strong>Website:</strong> <a href="https://socialhubpost.com">https://socialhubpost.com</a>
                 </div>
             </div>
         </div>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="google-site-verification" content="tuBIHo4VEXVajmCWU_MtsqRhAjhxd8HpTUrYDicrg80" />
+    <meta name="google-site-verification" content="QWoa5me-AdGi2cQLCP1DJny4Fz0c2N_9sRN8PloG2lA" />
     @if (config('services.pinterest.domain_verify'))
         <meta name="p:domain_verify" content="{{ config('services.pinterest.domain_verify') }}" />
     @endif
@@ -143,7 +143,7 @@
             <hr class="my-4" style="border-color: rgba(255, 255, 255, 0.14);">
 
             <div class="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2 small" style="color: rgba(255, 255, 255, 0.56);">
-                <span>&copy; {{ date('Y') }} PostSync SaaS (postsync.cloud). All rights reserved.</span>
+                <span>&copy; {{ date('Y') }} PostSync SaaS (socialhubpost.com). All rights reserved.</span>
                 <span class="ps-mono" style="font-size: 0.74rem;">10 Official Networks &bull; AES-256-GCM &bull; Multi-Tenant Ready</span>
             </div>
         </div>

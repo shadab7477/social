@@ -817,10 +817,10 @@
                     </span>
                     <h3 class="h4 fw-bold text-dark mb-2">How PostSync SaaS Operates</h3>
                     <p class="text-secondary small mb-3">
-                        <strong>PostSync SaaS</strong> (<a href="https://postsync.cloud" class="text-decoration-none">https://postsync.cloud</a>) is a multi-tenant social media scheduling and publishing application. Users connect their authorized social channels to plan campaigns, review drafts, and publish scheduled media seamlessly.
+                        <strong>PostSync SaaS</strong> (<a href="https://socialhubpost.com" class="text-decoration-none">https://socialhubpost.com</a>) is a multi-tenant social media scheduling and publishing application. Users connect their authorized social channels to plan campaigns, review drafts, and publish scheduled media seamlessly.
                     </p>
                     <p class="text-muted small mb-0">
-                        When you connect Google/YouTube, PostSync requests <code>youtube.upload</code> and <code>youtube.readonly</code> strictly to publish videos and custom thumbnails to your channel, configure video metadata, and show analytics inside your private workspace.
+                        When you connect Google/YouTube, PostSync requests <code>youtube.upload</code> and <code>youtube.readonly</code> strictly to publish videos and custom thumbnails to your channel, configure video metadata, and show analytics inside your private workspace, adhering to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" class="text-decoration-underline text-muted">Google API Services User Data Policy</a> (Limited Use).
                     </p>
                 </div>
             </div>

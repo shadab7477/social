@@ -200,7 +200,7 @@
                         </div>
                         <div class="text-truncate" style="max-width: 120px;">
                             <div class="fw-bold text-dark text-truncate small">{{ auth()->user()->name ?? 'User' }}</div>
-                            <div class="text-muted text-truncate" style="font-size: 0.7rem;">{{ auth()->user()->email ?? 'user@postsync.cloud' }}</div>
+                            <div class="text-muted text-truncate" style="font-size: 0.7rem;">{{ auth()->user()->email ?? 'user@socialhubpost.com' }}</div>
                         </div>
                     </div>
                     <form method="POST" action="{{ route('logout') }}" class="m-0">
@@ -290,7 +290,7 @@
                         <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2" style="min-width: 220px; border-radius: 18px;">
                             <li class="px-2 py-2 border-bottom mb-1">
                                 <div class="fw-bold text-dark">{{ auth()->user()->name ?? 'User' }}</div>
-                                <div class="text-muted small">{{ auth()->user()->email ?? 'user@postsync.cloud' }}</div>
+                                <div class="text-muted small">{{ auth()->user()->email ?? 'user@socialhubpost.com' }}</div>
                             </li>
                             @if (!$isClientViewer)
                                 <li><a class="dropdown-item small py-2 rounded" href="{{ route('settings.index') }}"><i class="bi bi-person me-2"></i>My Profile</a></li>
