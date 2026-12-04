@@ -4,7 +4,8 @@
 
     # Protect hidden dotfiles (.env, .git, .htaccess, etc.) and sensitive directories/files
     RewriteRule ^(\.env|\.git|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|vite\.config\.js|artisan|README\.md|HOSTINGER_DEPLOY\.md|deploy-hostinger\.sh)$ - [F,L]
-    RewriteRule ^(app|bootstrap|config|database|frontend|backend|homepage-ui|node_modules|resources|routes|storage|tests|vendor)(/.*)?$ - [F,L]
+    RewriteRule ^(app|bootstrap|config|database|frontend|backend|homepage-ui|node_modules|resources|routes|tests|vendor)(/.*)?$ - [F,L]
+    RewriteRule ^storage/(app|framework|logs)(/.*)?$ - [F,L]
 
     # Route all requests into the Laravel public/ directory cleanly
     RewriteCond %{REQUEST_URI} !(/|^)public/
