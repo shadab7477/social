@@ -4,6 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="google-site-verification" content="tuBIHo4VEXVajmCWU_MtsqRhAjhxd8HpTUrYDicrg80" />
+    @if (config('services.pinterest.domain_verify'))
+        <meta name="p:domain_verify" content="{{ config('services.pinterest.domain_verify') }}" />
+    @endif
     <title>{{ $title ?? 'PostSync SaaS' }} — All-in-One Social Media Management SaaS</title>
     @stack('meta')
 

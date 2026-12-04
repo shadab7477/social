@@ -69,6 +69,7 @@ return [
         'client_secret' => env('PINTEREST_CLIENT_SECRET'),
         'redirect' => env('PINTEREST_REDIRECT_URI', env('APP_URL', 'http://localhost:8000') . '/oauth/callback/pinterest'),
         'api_base' => env('PINTEREST_API_BASE', 'https://api.pinterest.com/v5'),
+        'domain_verify' => env('PINTEREST_DOMAIN_VERIFY'),
     ],
 
 ];
