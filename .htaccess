@@ -7,7 +7,7 @@
     RewriteRule ^(app|bootstrap|config|database|frontend|backend|homepage-ui|node_modules|resources|routes|storage|tests|vendor)(/.*)?$ - [F,L]
 
     # Route all requests into the Laravel public/ directory cleanly
-    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteCond %{REQUEST_URI} !(/|^)public/
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
 

@@ -29,10 +29,23 @@ class AppServiceProvider extends ServiceProvider
     {
         Schema::defaultStringLength(191);
 
-        if (
-            !$this->app->runningUnitTests()
-            && ($this->app->environment('production') || str_starts_with((string) config('app.url'), 'https://'))
-        ) {
+        if ($this->app->runningUnitTests()) {
+            return;
+        }
+
+        if ($this->app->runningInConsole()) {
+            if ($this->app->environment('production') && str_starts_with((string) config('app.url'), 'https://')) {
+                URL::forceScheme('https');
+            }
+            return;
+        }
+
+        $host = strtolower((string) request()->getHost());
+        $isLocalHost = in_array($host, ['localhost', '127.0.0.1', '::1'], true)
+            || str_ends_with($host, '.test')
+            || str_ends_with($host, '.local');
+
+        if (!$isLocalHost && ($this->app->environment('production') || request()->isSecure())) {
             URL::forceScheme('https');
         }
     }

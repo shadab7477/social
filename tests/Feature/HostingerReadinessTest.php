@@ -31,5 +31,14 @@ class HostingerReadinessTest extends TestCase
         $this->assertFileExists(public_path('.user.ini'));
         $this->assertFileExists(base_path('deploy-hostinger.sh'));
     }
+
+    public function test_local_http_request_does_not_force_https_asset_urls(): void
+    {
+        config()->set('app.url', 'https://postsync.cloud');
+
+        $response = $this->get('http://127.0.0.1:8000/');
+        $response->assertOk();
+        $response->assertDontSee('https://127.0.0.1:8000/build/', false);
+    }
 }
 
