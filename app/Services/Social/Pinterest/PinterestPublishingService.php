@@ -77,7 +77,7 @@ class PinterestPublishingService implements SocialProviderInterface, PublishingP
 
             // Create a default board if user has zero boards
             if (empty($boardId)) {
-                $newBoardName = trim($payload->platformSettings['board_name'] ?? '') ?: 'PostSync Pins';
+                $newBoardName = trim($payload->platformSettings['board_name'] ?? '') ?: 'SocialHubPost Pins';
                 $createBoardRes = Http::withToken($accessToken)->post($this->apiBase() . '/boards', [
                     'name' => $newBoardName,
                     'privacy' => 'PUBLIC',

@@ -47,13 +47,13 @@ class Login extends Component
         try {
             Mail::html(
                 "<div style='font-family:sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;'>
-                    <h2 style='margin:0 0 12px;color:#0f172a;'>Your PostSync Login Code</h2>
+                    <h2 style='margin:0 0 12px;color:#0f172a;'>Your SocialHubPost Login Code</h2>
                     <p style='color:#475569;'>Use the 6-digit code below to sign in to your account. It expires in 10 minutes.</p>
                     <div style='font-size:32px;font-weight:800;letter-spacing:6px;background:#f8fafc;padding:16px;text-align:center;border-radius:8px;color:#0f172a;margin:16px 0;'>{$code}</div>
                     <p style='font-size:12px;color:#94a3b8;'>If you did not request this code, you can safely ignore this email.</p>
                 </div>",
                 function ($msg) use ($email) {
-                    $msg->to($email)->subject('Your PostSync Login Code');
+                    $msg->to($email)->subject('Your SocialHubPost Login Code');
                 }
             );
         } catch (\Throwable $e) {

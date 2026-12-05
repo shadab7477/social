@@ -367,10 +367,10 @@
 
                     <div class="border-top pt-3">
                         <h6 class="fw-bold text-dark small mb-1">
-                            <i class="bi bi-people-fill text-primary me-1"></i>Want client to also log into PostSync dashboard?
+                            <i class="bi bi-people-fill text-primary me-1"></i>Want client to also log into SocialHubPost dashboard?
                         </h6>
                         <p class="text-muted small mb-2">
-                            If you want your client to log into PostSync to review the content calendar and approve posts, invite them as a team member with the <strong>Client Viewer</strong> role.
+                            If you want your client to log into SocialHubPost to review the content calendar and approve posts, invite them as a team member with the <strong>Client Viewer</strong> role.
                         </p>
                         <a href="{{ route('team.index') }}" class="btn btn-sm btn-light border text-primary fw-semibold">
                             <i class="bi bi-arrow-right-circle me-1"></i>Go to Team Page to Invite Client

@@ -185,7 +185,7 @@ class AdminDashboard extends Component
         $user = User::findOrFail($userId);
         $this->passwordUserId = $user->id;
         $this->passwordUserName = $user->name;
-        $this->newPassword = 'PostSync@' . rand(1000, 9999);
+        $this->newPassword = 'SocialHubPost@' . rand(1000, 9999);
         $this->showPasswordModal = true;
     }
 

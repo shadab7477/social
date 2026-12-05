@@ -7,7 +7,7 @@
     @if (config('services.pinterest.domain_verify'))
         <meta name="p:domain_verify" content="{{ config('services.pinterest.domain_verify') }}" />
     @endif
-    <title>{{ $title ?? 'PostSync SaaS' }} — All-in-One Social Media Management SaaS</title>
+    <title>{{ $title ?? 'SocialHubPost' }} — All-in-One Social Media Management SaaS</title>
     @stack('meta')
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +24,7 @@
                 <span class="site-logo-mark" aria-hidden="true">
                     <i class="bi bi-send-fill"></i>
                 </span>
-                <span>PostSync<span class="ps-dot">.</span></span>
+                <span>SocialHubPost<span class="ps-dot">.</span></span>
             </a>
 
             <nav class="site-nav" aria-label="Primary">
@@ -105,7 +105,7 @@
                         <span class="d-inline-flex align-items-center justify-content-center rounded-2" style="width: 30px; height: 30px; background: var(--ps-orange); color: #fff;">
                             <i class="bi bi-send-fill" style="font-size: 0.85rem;"></i>
                         </span>
-                        PostSync SaaS
+                        SocialHubPost
                     </div>
                     <p class="small mb-0" style="color: rgba(255, 255, 255, 0.64); max-inline-size: 38ch;">
                         The commercial multi-tenant social media publishing, client approval, and reporting suite built for digital marketing agencies and modern brands.
@@ -143,7 +143,7 @@
             <hr class="my-4" style="border-color: rgba(255, 255, 255, 0.14);">
 
             <div class="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2 small" style="color: rgba(255, 255, 255, 0.56);">
-                <span>&copy; {{ date('Y') }} PostSync SaaS (socialhubpost.com). All rights reserved.</span>
+                <span>&copy; {{ date('Y') }} SocialHubPost (socialhubpost.com). All rights reserved.</span>
                 <span class="ps-mono" style="font-size: 0.74rem;">10 Official Networks &bull; AES-256-GCM &bull; Multi-Tenant Ready</span>
             </div>
         </div>

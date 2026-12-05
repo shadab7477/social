@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-echo "Starting PostSync Hostinger deployment..."
+echo "Starting SocialHubPost Hostinger deployment..."
 
 # Ensure writable runtime directories exist
 mkdir -p storage/framework/cache/data \

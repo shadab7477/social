@@ -1,5 +1,5 @@
 <div>
-    <h4 class="fw-bold text-dark mb-1">Sign In to PostSync</h4>
+    <h4 class="fw-bold text-dark mb-1">Sign In to SocialHubPost</h4>
     <p class="text-muted small mb-4">Passwordless email verification for Agency Team &amp; Client Portal.</p>
 
     @if (session('info'))

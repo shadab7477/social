@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ $title ?? 'Super Admin Control Center' }} — PostSync Platform</title>
+    <title>{{ $title ?? 'Super Admin Control Center' }} — SocialHubPost Platform</title>
 
     <!-- Google Fonts (Inter + JetBrains Mono) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -244,7 +244,7 @@
                         <i class="bi bi-shield-lock-fill"></i>
                     </div>
                     <div>
-                        <div class="fw-bold text-white fs-6 lh-1">PostSync</div>
+                        <div class="fw-bold text-white fs-6 lh-1">SocialHubPost</div>
                         <div class="small text-danger fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.5px;">MASTER CONTROL</div>
                     </div>
                 </div>

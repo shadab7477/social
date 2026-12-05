@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="google-site-verification" content="tuBIHo4VEXVajmCWU_MtsqRhAjhxd8HpTUrYDicrg80" />
+    <meta name="google-site-verification" content="QWoa5me-AdGi2cQLCP1DJny4Fz0c2N_9sRN8PloG2lA" />
 
-    <title>{{ $title ?? config('app.name', 'PostSync') }} — Social Media Management SaaS</title>
+    <title>{{ $title ?? config('app.name', 'SocialHubPost') }} — Social Media Management SaaS</title>
 
     <!-- Google Fonts (Inter) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,7 +29,7 @@
                     </div>
                     <div>
                         <div class="brand-name lh-1">
-                            Post<span>Sync</span>
+                            SocialHub<span>Post</span>
                         </div>
                     </div>
                 </div>

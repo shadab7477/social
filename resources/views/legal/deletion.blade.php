@@ -5,17 +5,17 @@
     <div class="row justify-content-center">
         <div class="col-lg-9">
             <h1 class="fw-bold mb-2">User Data Deletion Instructions</h1>
-            <p class="text-muted">PostSync (<a href="https://socialhubpost.com">https://socialhubpost.com</a>) — Meta Platform Compliance</p>
+            <p class="text-muted">SocialHubPost (<a href="https://socialhubpost.com">https://socialhubpost.com</a>) — Meta Platform Compliance</p>
 
             <hr class="my-4">
 
             <div class="content lh-lg text-secondary">
-                <p>According to the <strong>Meta (Facebook & Instagram) Platform Rules</strong>, users have the right to request the deletion of their personal data and authorized account information collected through the PostSync platform.</p>
+                <p>According to the <strong>Meta (Facebook & Instagram) Platform Rules</strong>, users have the right to request the deletion of their personal data and authorized account information collected through the SocialHubPost platform.</p>
 
-                <h5 class="fw-bold text-dark mt-4">Option 1: Automated Deletion via PostSync Dashboard (Instant)</h5>
-                <p>You can instantly delete all stored access tokens, connected account identities, and synchronized data directly inside PostSync:</p>
+                <h5 class="fw-bold text-dark mt-4">Option 1: Automated Deletion via SocialHubPost Dashboard (Instant)</h5>
+                <p>You can instantly delete all stored access tokens, connected account identities, and synchronized data directly inside SocialHubPost:</p>
                 <ol>
-                    <li>Log in to your PostSync account at <a href="https://socialhubpost.com/login">https://socialhubpost.com/login</a>.</li>
+                    <li>Log in to your SocialHubPost account at <a href="https://socialhubpost.com/login">https://socialhubpost.com/login</a>.</li>
                     <li>Click on <strong>Social Accounts</strong> in the left sidebar menu (<a href="https://socialhubpost.com/social-accounts">https://socialhubpost.com/social-accounts</a>).</li>
                     <li>Locate the Facebook Page or Instagram Account you wish to remove.</li>
                     <li>Click the <strong>Delete (Trash)</strong> button next to the account.</li>
@@ -23,13 +23,13 @@
                 </ol>
 
                 <h5 class="fw-bold text-dark mt-4">Option 2: Revoke Access via Facebook Account Settings (Automated Callback)</h5>
-                <p>If you prefer to remove PostSync's permissions directly through Facebook:</p>
+                <p>If you prefer to remove SocialHubPost's permissions directly through Facebook:</p>
                 <ol>
                     <li>Log in to your Facebook profile and navigate to <strong>Settings & Privacy > Settings</strong>.</li>
                     <li>Scroll down to the <strong>Permissions</strong> section and click on <strong>Apps and Websites</strong> (or <strong>Business Integrations</strong>).</li>
-                    <li>Find <strong>socialconnect</strong> (or <strong>PostSync</strong>) in your active apps list.</li>
+                    <li>Find <strong>socialconnect</strong> (or <strong>SocialHubPost</strong>) in your active apps list.</li>
                     <li>Click <strong>Remove</strong>.</li>
-                    <li>Optionally check <em>"Delete posts, videos or events that PostSync posted on your timeline"</em> and confirm the removal.</li>
+                    <li>Optionally check <em>"Delete posts, videos or events that SocialHubPost posted on your timeline"</em> and confirm the removal.</li>
                 </ol>
                 <p>Facebook will automatically trigger our secure data deletion endpoint (<code>https://socialhubpost.com/webhooks/meta/data-deletion</code>), which automatically purges all your data and generates a confirmation tracking URL.</p>
 

@@ -158,7 +158,7 @@ class ClientManager extends Component
             return false;
         }
 
-        $workspaceName = app('current_workspace')->name ?? 'PostSync Agency';
+        $workspaceName = app('current_workspace')->name ?? 'SocialHubPost Agency';
         $loginUrl = route('login');
         $clientName = $client->contact_person ?: $client->name;
 
@@ -167,7 +167,7 @@ class ClientManager extends Component
                 "<div style='font-family:sans-serif;max-width:520px;margin:auto;padding:28px;border:1px solid #e2e8f0;border-radius:14px;background:#ffffff;'>
                     <h2 style='margin:0 0 12px;color:#0f172a;'>You're invited to {$workspaceName} Client Portal</h2>
                     <p style='color:#475569;line-height:1.6;'>Hi {$clientName},</p>
-                    <p style='color:#475569;line-height:1.6;'><strong>{$workspaceName}</strong> has added <strong>{$client->name}</strong> on PostSync. You can now view your scheduled posts, approve upcoming content, check live analytics, and download reports.</p>
+                    <p style='color:#475569;line-height:1.6;'><strong>{$workspaceName}</strong> has added <strong>{$client->name}</strong> on SocialHubPost. You can now view your scheduled posts, approve upcoming content, check live analytics, and download reports.</p>
                     <div style='margin:24px 0;text-align:center;'>
                         <a href='{$loginUrl}' style='display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;padding:12px 26px;border-radius:999px;font-weight:600;'>Open Client Portal</a>
                     </div>
@@ -186,7 +186,7 @@ class ClientManager extends Component
                 "<div style='font-family:sans-serif;max-width:520px;margin:auto;padding:28px;border:1px solid #e2e8f0;border-radius:14px;background:#ffffff;'>
                     <h2 style='margin:0 0 12px;color:#0f172a;'>You're invited to {$workspaceName} Client Portal</h2>
                     <p style='color:#475569;line-height:1.6;'>Hi {$clientName},</p>
-                    <p style='color:#475569;line-height:1.6;'><strong>{$workspaceName}</strong> has added <strong>{$client->name}</strong> on PostSync. You can now view your scheduled posts, approve upcoming content, check live analytics, and download reports.</p>
+                    <p style='color:#475569;line-height:1.6;'><strong>{$workspaceName}</strong> has added <strong>{$client->name}</strong> on SocialHubPost. You can now view your scheduled posts, approve upcoming content, check live analytics, and download reports.</p>
                     <div style='margin:24px 0;text-align:center;'>
                         <a href='{$loginUrl}' style='display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;padding:12px 26px;border-radius:999px;font-weight:600;'>Open Client Portal</a>
                     </div>

@@ -1,4 +1,4 @@
-@extends('layouts.public', ['title' => 'PostSync SaaS — Enterprise Social Media Management Platform'])
+@extends('layouts.public', ['title' => 'SocialHubPost — Enterprise Social Media Management Platform'])
 
 @section('content')
 @php
@@ -134,7 +134,7 @@
             'todayTitle' => 'Missing urgent buyer questions across 10 open tabs',
             'todayBody' => 'Comments on boosted Reels, Page updates, and YouTube launches sit unanswered for days while managers hop between apps.',
             'withTitle' => 'Real-Time Cross-Network Comment Stream',
-            'withBody' => 'Sync comments into one searchable inbox filtered by client workspace and status, and reply immediately from PostSync.',
+            'withBody' => 'Sync comments into one searchable inbox filtered by client workspace and status, and reply immediately from SocialHubPost.',
         ],
         [
             'key' => 'reports',
@@ -314,7 +314,7 @@
             <div class="ps-campus-showcase">
                 <img
                     src="{{ asset('images/homepage/agency-campus.jpg') }}"
-                    alt="PostSync Studio command architecture across multi-brand agencies"
+                    alt="SocialHubPost Studio command architecture across multi-brand agencies"
                     width="1320"
                     height="390"
                     loading="eager"
@@ -333,18 +333,18 @@
     </div>
 </section>
 
-<!-- 2. Atmospheric Horizon Intro ("Meet PostSync") -->
+<!-- 2. Atmospheric Horizon Intro ("Meet SocialHubPost") -->
 <section class="ps-horizon-band">
     <img src="{{ asset('images/homepage/sky-horizon.jpg') }}" alt="" class="ps-horizon-bg" aria-hidden="true">
     <div class="ps-shell ps-horizon-content">
         <div class="row g-4 align-items-end">
             <div class="col-lg-8">
-                <span class="ps-pill mb-3">Meet PostSync</span>
+                <span class="ps-pill mb-3">Meet SocialHubPost</span>
                 <h2 class="ps-meet-title mb-3">
                     Your Multi-Brand Social Engine,<br class="d-none d-md-inline"> Scheduled Overnight<span class="ps-dot">.</span>
                 </h2>
                 <p class="fs-5 mb-0" style="color: var(--ps-ink-2); max-inline-size: 56ch;">
-                    Your channels stay yours. Your clients never share a single password. PostSync connects 10 official social APIs cleanly — replacing scattered docs, broken extensions, and WhatsApp approval chaos.
+                    Your channels stay yours. Your clients never share a single password. SocialHubPost connects 10 official social APIs cleanly — replacing scattered docs, broken extensions, and WhatsApp approval chaos.
                 </p>
             </div>
             <div class="col-lg-4 text-lg-end">
@@ -368,7 +368,7 @@
         </div>
 
         <div class="ps-workflow-bar mb-3">
-            <div class="ps-tab-scroller" role="tablist" aria-label="PostSync workflow steps">
+            <div class="ps-tab-scroller" role="tablist" aria-label="SocialHubPost workflow steps">
                 @foreach ($workflowSteps as $index => $step)
                     <button
                         type="button"
@@ -450,7 +450,7 @@
                                 @endforeach
                             </div>
                             <div class="pt-2 border-top d-flex align-items-center justify-content-between small">
-                                <span class="ps-mono" style="color: var(--ps-ink-3); font-size: 0.74rem;">PostSync Workspace Engine</span>
+                                <span class="ps-mono" style="color: var(--ps-ink-3); font-size: 0.74rem;">SocialHubPost Workspace Engine</span>
                                 <a href="{{ route('register') }}" class="fw-semibold text-decoration-none" style="color: var(--ps-orange);">Launch Workspace &rarr;</a>
                             </div>
                         </div>
@@ -461,7 +461,7 @@
     </div>
 </section>
 
-<!-- 4. FolderCards ("Today" vs "With PostSync") -->
+<!-- 4. FolderCards ("Today" vs "With SocialHubPost") -->
 <section class="ps-framed-band py-5">
     <div class="ps-shell py-2 py-lg-4">
         <div class="row g-4 align-items-end mb-4">
@@ -470,11 +470,11 @@
                 <h2 class="fw-bold mb-2" style="font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem);">
                     Conventional tools force you to ignore agency realities — or patch with spreadsheets<span class="ps-dot">.</span>
                 </h2>
-                <p class="mb-0" style="color: var(--ps-ink-2);">PostSync makes multi-client sign-offs, passwordless portals, and 10-channel media routing standard work.</p>
+                <p class="mb-0" style="color: var(--ps-ink-2);">SocialHubPost makes multi-client sign-offs, passwordless portals, and 10-channel media routing standard work.</p>
             </div>
         </div>
 
-        <div class="ps-folder-tabs" role="tablist" aria-label="Before and after PostSync scenarios">
+        <div class="ps-folder-tabs" role="tablist" aria-label="Before and after SocialHubPost scenarios">
             @foreach ($edgeCases as $index => $case)
                 <button
                     type="button"
@@ -506,7 +506,7 @@
                     </div>
 
                     <div class="ps-after-box">
-                        <span class="ps-mono text-uppercase d-inline-block mb-2 px-2 py-1 rounded small fw-semibold" style="font-size: 0.7rem; background: var(--ps-orange-soft); color: var(--ps-orange-dark);">With PostSync</span>
+                        <span class="ps-mono text-uppercase d-inline-block mb-2 px-2 py-1 rounded small fw-semibold" style="font-size: 0.7rem; background: var(--ps-orange-soft); color: var(--ps-orange-dark);">With SocialHubPost</span>
                         <h3 class="h5 fw-bold mb-2">{{ $case['withTitle'] }}</h3>
                         <p class="small mb-0" style="color: var(--ps-ink-2); line-height: 1.65;">{{ $case['withBody'] }}</p>
                     </div>
@@ -520,9 +520,9 @@
 <section class="ps-framed-band is-white py-5">
     <div class="ps-shell py-2 py-lg-4">
         <div class="mb-4">
-            <span class="ps-pill mb-2">PostSync Platform</span>
+            <span class="ps-pill mb-2">SocialHubPost Platform</span>
             <h2 class="fw-bold mb-2" style="font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem);">
-                Why PostSync is safer — and beats legacy tools<span class="ps-dot">.</span>
+                Why SocialHubPost is safer — and beats legacy tools<span class="ps-dot">.</span>
             </h2>
             <p class="mb-0" style="color: var(--ps-ink-2); max-inline-size: 62ch;">
                 Stop paying per extra client seat on legacy schedulers or duct-taping approvals together in chat apps.
@@ -534,7 +534,7 @@
                 <thead>
                     <tr>
                         <th scope="col">Capability</th>
-                        <th scope="col" class="ps-col-highlight">PostSync SaaS</th>
+                        <th scope="col" class="ps-col-highlight">SocialHubPost</th>
                         <th scope="col">Legacy Schedulers</th>
                         <th scope="col">Spreadsheets &amp; WhatsApp</th>
                     </tr>
@@ -582,7 +582,7 @@
         <div class="mb-4">
             <span class="ps-pill mb-2">The Social OS That Grows With You</span>
             <h2 class="fw-bold mb-1" style="font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem);">
-                Every PostSync Workspace Includes<span class="ps-dot">.</span>
+                Every SocialHubPost Workspace Includes<span class="ps-dot">.</span>
             </h2>
         </div>
 
@@ -652,7 +652,7 @@
             <div class="ps-roadmap-grid">
                 @foreach ([
                     ['Week 1', 'Launch your first workspace, send Client Connect links, and ship approved posts live in minutes.'],
-                    ['Month 1', 'Move three client retainers onto PostSync; retire scattered spreadsheets and approval screenshots cleanly.'],
+                    ['Month 1', 'Move three client retainers onto SocialHubPost; retire scattered spreadsheets and approval screenshots cleanly.'],
                     ['Quarter 1', 'Run timezone-accurate publishing calendars, live inbox replies, and executive PDF reports effortlessly.'],
                     ['Year 1', 'Scale up to dozens of client workspaces and 60+ social profiles without hiring extra coordinators.'],
                 ] as $tileIndex => $tile)
@@ -776,7 +776,7 @@
                     <details>
                         <summary><span>Do clients have to give us their Meta, YouTube, or Instagram passwords?</span></summary>
                         <div class="ps-faq-answer">
-                            Never. Generate a 1-click expiring Client Connect link inside PostSync and send it to your client. They click Authorize via official OAuth consent screens, and PostSync encrypts the resulting tokens with AES-256-GCM at rest.
+                            Never. Generate a 1-click expiring Client Connect link inside SocialHubPost and send it to your client. They click Authorize via official OAuth consent screens, and SocialHubPost encrypts the resulting tokens with AES-256-GCM at rest.
                         </div>
                     </details>
 
@@ -790,7 +790,7 @@
                     <details>
                         <summary><span>How fast can our agency revoke Google or Meta API permissions?</span></summary>
                         <div class="ps-faq-answer">
-                            Immediately. Removing a connected account under Social Accounts permanently purges stored encrypted tokens from PostSync's database, and users can also revoke consent anytime inside Google Security Settings or Meta Business Integrations.
+                            Immediately. Removing a connected account under Social Accounts permanently purges stored encrypted tokens from SocialHubPost's database, and users can also revoke consent anytime inside Google Security Settings or Meta Business Integrations.
                         </div>
                     </details>
 
@@ -815,12 +815,12 @@
                     <span class="badge bg-light text-dark border rounded-pill px-3 py-1 small fw-semibold mb-3">
                         <i class="bi bi-youtube text-danger me-1"></i> Application Purpose &amp; Google API Usage
                     </span>
-                    <h3 class="h4 fw-bold text-dark mb-2">How PostSync SaaS Operates</h3>
+                    <h3 class="h4 fw-bold text-dark mb-2">How SocialHubPost Operates</h3>
                     <p class="text-secondary small mb-3">
-                        <strong>PostSync SaaS</strong> (<a href="https://socialhubpost.com" class="text-decoration-none">https://socialhubpost.com</a>) is a multi-tenant social media scheduling and publishing application. Users connect their authorized social channels to plan campaigns, review drafts, and publish scheduled media seamlessly.
+                        <strong>SocialHubPost</strong> (<a href="https://socialhubpost.com" class="text-decoration-none">https://socialhubpost.com</a>) is a multi-tenant social media scheduling and publishing application. Users connect their authorized social channels to plan campaigns, review drafts, and publish scheduled media seamlessly.
                     </p>
                     <p class="text-muted small mb-0">
-                        When you connect Google/YouTube, PostSync requests <code>youtube.upload</code> and <code>youtube.readonly</code> strictly to publish videos and custom thumbnails to your channel, configure video metadata, and show analytics inside your private workspace, adhering to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" class="text-decoration-underline text-muted">Google API Services User Data Policy</a> (Limited Use).
+                        When you connect Google/YouTube, SocialHubPost requests <code>youtube.upload</code> and <code>youtube.readonly</code> strictly to publish videos and custom thumbnails to your channel, configure video metadata, and show analytics inside your private workspace, adhering to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" class="text-decoration-underline text-muted">Google API Services User Data Policy</a> (Limited Use).
                     </p>
                 </div>
             </div>

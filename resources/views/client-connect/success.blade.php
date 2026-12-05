@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Account Connected Successfully — {{ $workspace->name }} | PostSync</title>
+    <title>Account Connected Successfully — {{ $workspace->name }} | SocialHubPost</title>
 
     <!-- Google Fonts (Inter) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -68,7 +68,7 @@
         </div>
 
         <div class="text-center text-muted small mt-4">
-            &copy; {{ date('Y') }} PostSync Cloud. Powered by official Meta, LinkedIn & Google APIs.
+            &copy; {{ date('Y') }} SocialHubPost Cloud. Powered by official Meta, LinkedIn & Google APIs.
         </div>
     </div>
 </body>

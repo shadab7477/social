@@ -10,7 +10,7 @@
                 </div>
 
                 <h2 class="fw-bold text-dark mb-2">User Data Deletion Request Status</h2>
-                <p class="text-muted mb-4">PostSync complies strictly with Meta Platform Data Deletion requirements.</p>
+                <p class="text-muted mb-4">SocialHubPost complies strictly with Meta Platform Data Deletion requirements.</p>
 
                 @php
                     $code = request('code');
@@ -25,7 +25,7 @@
                         </div>
                         <div class="small text-secondary">
                             <strong>Confirmation Code:</strong> <code>{{ $code }}</code><br>
-                            <strong>Status:</strong> All authentication tokens, cached profile data, and associated user identifiers have been permanently purged from PostSync.<br>
+                            <strong>Status:</strong> All authentication tokens, cached profile data, and associated user identifiers have been permanently purged from SocialHubPost.<br>
                             <strong>Timestamp:</strong> {{ $record['requested_at'] ?? now()->toIso8601String() }}
                         </div>
                     </div>
@@ -41,7 +41,7 @@
                     </div>
                 @endif
 
-                <a href="{{ route('home') }}" class="btn btn-primary px-4">Return to PostSync Homepage</a>
+                <a href="{{ route('home') }}" class="btn btn-primary px-4">Return to SocialHubPost Homepage</a>
             </div>
         </div>
     </div>

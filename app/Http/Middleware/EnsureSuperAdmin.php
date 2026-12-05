@@ -16,7 +16,7 @@ class EnsureSuperAdmin
         $user = $request->user();
 
         if (!$user || !$user->is_super_admin) {
-            abort(403, 'Unauthorized access. Only PostSync Platform Super Administrators can access the master control panel.');
+            abort(403, 'Unauthorized access. Only SocialHubPost Platform Super Administrators can access the master control panel.');
         }
 
         return $next($request);

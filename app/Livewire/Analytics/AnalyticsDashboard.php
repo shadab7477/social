@@ -152,7 +152,7 @@ class AnalyticsDashboard extends Component
                 $startDate,
                 $endDate,
                 $profile?->client_id,
-                ['agency_name' => session('active_workspace_name', 'PostSync Agency')]
+                ['agency_name' => session('active_workspace_name', 'SocialHubPost Agency')]
             );
 
             $this->feedbackMessage = "Report '{$report->title}' has been generated!";

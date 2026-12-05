@@ -1,4 +1,4 @@
-# Hostinger Shared & Cloud Hosting Deployment Guide (PostSync SaaS)
+# Hostinger Shared & Cloud Hosting Deployment Guide (SocialHubPost)
 
 This repository is pre-bundled with production `vendor/` dependencies, compiled `public/build/` Vite assets, root `.htaccess` security/routing, `public/.user.ini` upload limits (`128M`), reverse-proxy HTTPS handling, and shared-hosting cron queue execution.
 
@@ -18,7 +18,7 @@ This repository is pre-bundled with production `vendor/` dependencies, compiled 
 ## 3. Configure Production `.env`
 Edit `.env` inside `public_html/.env`:
 ```env
-APP_NAME="PostSync SaaS"
+APP_NAME="SocialHubPost"
 APP_ENV=production
 APP_KEY=base64:...
 APP_DEBUG=false
@@ -44,7 +44,7 @@ MAIL_USERNAME=your_gmail@gmail.com
 MAIL_PASSWORD="your_16_char_app_password"
 MAIL_ENCRYPTION=tls
 MAIL_FROM_ADDRESS="your_gmail@gmail.com"
-MAIL_FROM_NAME="PostSync SaaS"
+MAIL_FROM_NAME="SocialHubPost"
 
 META_APP_ID=...
 META_APP_SECRET=...
@@ -75,7 +75,7 @@ Because shared/cloud hosting does not run long-lived Supervisor workers, configu
 
 ## 6. Post-Deploy Smoke Checks
 - Health endpoint: `https://yourdomain.com/up` -> HTTP `200`
-- Public homepage: `https://yourdomain.com/` -> PostSync SaaS landing page
+- Public homepage: `https://yourdomain.com/` -> SocialHubPost landing page
 - `.env` protection check: `https://yourdomain.com/.env` -> HTTP `403 Forbidden`
 - Legal & Meta deletion pages: `/privacy-policy`, `/terms`, `/data-deletion`
 

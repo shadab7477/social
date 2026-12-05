@@ -344,7 +344,7 @@
                         @else
                             <h4 class="fw-bold text-dark mb-2">Connect a Social Account for Inbox</h4>
                             <p class="text-muted mb-4" style="max-width: 440px; font-size: 0.95rem;">
-                                To start managing comments and direct messages in your PostSync Inbox, connect your Facebook, Instagram, or YouTube account first.
+                                To start managing comments and direct messages in your SocialHubPost Inbox, connect your Facebook, Instagram, or YouTube account first.
                             </p>
                             <div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
                                 <a href="{{ route('social-accounts.index') }}" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold shadow-sm">

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Connect Social Accounts — {{ $workspace->name }} | PostSync</title>
+    <title>Connect Social Accounts — {{ $workspace->name }} | SocialHubPost</title>
 
     <!-- Google Fonts (Inter) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,7 +21,7 @@
             <div class="d-inline-flex align-items-center justify-content-center bg-primary text-white rounded-3 p-3 shadow-sm mb-3">
                 <i class="bi bi-send-fill fs-3"></i>
             </div>
-            <h3 class="fw-bold text-dark mb-1">Post<span class="text-primary">Sync</span> Client Connect</h3>
+            <h3 class="fw-bold text-dark mb-1">SocialHub<span class="text-primary">Post</span> Client Connect</h3>
             <div class="d-inline-flex align-items-center gap-2 mt-2 px-3 py-1 bg-white border rounded-pill shadow-xs">
                 <i class="bi bi-building text-primary small"></i>
                 <span class="small fw-semibold text-dark">Workspace: {{ $workspace->name }}</span>
@@ -53,7 +53,7 @@
                     <i class="bi bi-shield-check text-success fs-4"></i>
                     <div>
                         <strong class="text-dark d-block">100% Privacy & Security Guaranteed</strong>
-                        <span>We use official OAuth 2.0 authorization. PostSync never sees, asks for, or stores your passwords.</span>
+                        <span>We use official OAuth 2.0 authorization. SocialHubPost never sees, asks for, or stores your passwords.</span>
                     </div>
                 </div>
             </div>
@@ -207,7 +207,7 @@
         @endif
 
         <div class="text-center text-muted small mt-4">
-            &copy; {{ date('Y') }} PostSync Cloud. Powered by official Meta, LinkedIn & Google APIs.
+            &copy; {{ date('Y') }} SocialHubPost Cloud. Powered by official Meta, LinkedIn & Google APIs.
         </div>
     </div>
 </body>

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ $title ?? 'Authentication' }} — PostSync</title>
+    <title>{{ $title ?? 'Authentication' }} — SocialHubPost</title>
 
     <!-- Google Fonts (Inter) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,7 +30,7 @@
 
         <!-- Footer -->
         <div class="text-center mt-4 text-muted small">
-            &copy; {{ date('Y') }} PostSync. All rights reserved.
+            &copy; {{ date('Y') }} SocialHubPost. All rights reserved.
         </div>
     </div>
 
