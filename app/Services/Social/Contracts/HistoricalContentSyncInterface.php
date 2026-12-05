@@ -20,3 +20,4 @@ interface HistoricalContentSyncInterface
      */
     public function fetchHistoricalPosts(SocialProfile $profile, int $limit = 25): array;
 }
+

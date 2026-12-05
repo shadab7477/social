@@ -228,3 +228,4 @@ class PinterestAnalyticsService implements AnalyticsProviderInterface, Historica
         return $pins;
     }
 }
+

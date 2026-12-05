@@ -214,3 +214,4 @@ class LinkedInAnalyticsService implements AnalyticsProviderInterface, Historical
         return $posts;
     }
 }
+
