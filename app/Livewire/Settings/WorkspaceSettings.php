@@ -167,3 +167,4 @@ class WorkspaceSettings extends Component
         ]);
     }
 }
+

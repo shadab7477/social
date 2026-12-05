@@ -61,3 +61,4 @@ class WorkspaceSettingsTest extends TestCase
         $this->assertTrue(Hash::check('newsecurepassword456', $user->password));
     }
 }
+
