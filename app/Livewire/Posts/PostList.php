@@ -256,7 +256,7 @@ class PostList extends Component
         return view('livewire.posts.post-list', [
             'posts' => $posts,
             'clients' => $clients,
-            'platforms' => SocialPlatform::cases(),
+            'platforms' => SocialPlatform::activeCases(),
             'metrics' => $metrics,
             'selectedPost' => $selectedPost,
         ]);

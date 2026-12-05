@@ -36,6 +36,14 @@ class ClientConnectFeatureTest extends TestCase
         $response->assertSee('Acme Restaurant');
         $response->assertSee('Agency Boss');
         $response->assertSee('Connect Facebook & IG', false);
+        $response->assertDontSee('Connect TikTok');
+        $response->assertDontSee('Bluesky');
+
+        $activePlatforms = SocialPlatform::activeCases();
+        $this->assertNotContains(SocialPlatform::TIKTOK, $activePlatforms);
+        $this->assertNotContains(SocialPlatform::BLUESKY, $activePlatforms);
+
+        $this->get('/')->assertOk()->assertDontSee('TikTok')->assertDontSee('Bluesky');
     }
 
     public function test_client_connect_initiates_oauth_handshake(): void

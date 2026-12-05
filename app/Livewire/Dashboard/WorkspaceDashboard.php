@@ -143,7 +143,7 @@ class WorkspaceDashboard extends Component
             'instagram' => ['name' => 'Instagram', 'icon' => 'bi-instagram', 'class' => 'instagram'],
             'youtube' => ['name' => 'YouTube', 'icon' => 'bi-youtube', 'class' => 'youtube'],
             'linkedin' => ['name' => 'LinkedIn', 'icon' => 'bi-linkedin', 'class' => 'linkedin'],
-            'tiktok' => ['name' => 'TikTok', 'icon' => 'bi-tiktok', 'class' => 'tiktok'],
+            'pinterest' => ['name' => 'Pinterest', 'icon' => 'bi-pin-angle-fill', 'class' => 'pinterest'],
             'x' => ['name' => 'X (Twitter)', 'icon' => 'bi-twitter-x', 'class' => 'x'],
         ];
 

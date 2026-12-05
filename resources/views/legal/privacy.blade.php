@@ -14,7 +14,7 @@
                 <p>Welcome to <strong>SocialHubPost</strong> (accessible at <a href="https://socialhubpost.com">https://socialhubpost.com</a>). SocialHubPost is an enterprise social media management, publishing, and scheduling software-as-a-service (SaaS) platform built for content creators, digital marketing agencies, and businesses. We respect your privacy and are committed to protecting your personal data, connected social channels, and authorized account tokens.</p>
 
                 <h5 class="fw-bold text-dark mt-4">2. Application Purpose & How SocialHubPost Operates</h5>
-                <p>SocialHubPost provides unified scheduling, drafting, multi-tier approvals, media asset management, and analytics across official third-party social networks including YouTube, Meta (Facebook & Instagram), LinkedIn, Google Business, TikTok, X (Twitter), Pinterest, and Bluesky. Users connect their accounts via industry-standard OAuth 2.0 handshakes to grant explicit, user-authorized permissions.</p>
+                <p>SocialHubPost provides unified scheduling, drafting, multi-tier approvals, media asset management, and analytics across official third-party social networks including YouTube, Meta (Facebook & Instagram), LinkedIn, Google Business, Pinterest, X (Twitter), and Threads. Users connect their accounts via industry-standard OAuth 2.0 handshakes to grant explicit, user-authorized permissions.</p>
 
                 <h5 class="fw-bold text-dark mt-4">3. Information We Collect</h5>
                 <p>When you register on SocialHubPost and connect your accounts, we collect:</p>

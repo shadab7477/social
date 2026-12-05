@@ -167,27 +167,6 @@
                     </div>
                 </div>
             </div>
-
-            <!-- TikTok -->
-            <div class="col-12">
-                <div class="card border shadow-xs hover-shadow transition">
-                    <div class="card-body p-3 p-sm-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
-                        <div class="d-flex align-items-center gap-3 min-w-0">
-                            <div class="d-flex align-items-center justify-content-center bg-dark text-white rounded-3 flex-shrink-0" style="width: 48px; height: 48px;">
-                                <i class="bi bi-tiktok fs-4"></i>
-                            </div>
-                            <div class="min-w-0">
-                                <h6 class="fw-bold text-dark mb-1">TikTok Creator &amp; Business</h6>
-                                <p class="text-muted small mb-0">Publish videos and photo posts directly via official TikTok Content Posting API v2.</p>
-                            </div>
-                        </div>
-                        <a href="{{ route('client-connect.oauth', ['uuid' => $workspace->uuid, 'platform' => 'tiktok']) }}" class="btn btn-outline-dark d-inline-flex align-items-center justify-content-center gap-2 px-3 w-100 w-sm-auto flex-shrink-0">
-                            <i class="bi bi-plug-fill"></i>
-                            <span>Connect TikTok</span>
-                        </a>
-                    </div>
-                </div>
-            </div>
         </div>
 
         <!-- Currently Active Profiles (if any) -->

@@ -110,7 +110,7 @@
             'todayTitle' => 'Shared spreadsheets full of raw client passwords',
             'todayBody' => '2FA codes lock out social managers whenever team members change, violating platform policies and breaking client trust.',
             'withTitle' => '1-Click Expiring Client Connect Links',
-            'withBody' => 'Share a secure onboarding link; clients connect Meta, YouTube, LinkedIn, X, or TikTok directly via official OAuth consent while tokens stay AES-256-GCM encrypted.',
+            'withBody' => 'Share a secure onboarding link; clients connect Meta, YouTube, LinkedIn, Pinterest, or X directly via official OAuth consent while tokens stay AES-256-GCM encrypted.',
         ],
         [
             'key' => 'video',
@@ -153,10 +153,8 @@
         ['name' => 'LinkedIn', 'icon' => 'bi-linkedin', 'class' => 'linkedin', 'desc' => 'Company Pages & personal updates via official Posts API.'],
         ['name' => 'Pinterest', 'icon' => 'bi-pin-angle-fill', 'class' => 'pinterest', 'desc' => 'Rich Pins, videos & destination links straight to boards.'],
         ['name' => 'Google Business', 'icon' => 'bi-google', 'class' => 'google_business', 'desc' => 'Local updates, offers & CTAs on Search and Maps.'],
-        ['name' => 'TikTok', 'icon' => 'bi-tiktok', 'class' => 'tiktok', 'desc' => 'Official Content Posting API & creator capability sync.'],
         ['name' => 'X (Twitter)', 'icon' => 'bi-twitter-x', 'class' => 'x', 'desc' => 'OAuth 2.0 PKCE publishing & media uploads.'],
         ['name' => 'Threads', 'icon' => 'bi-at', 'class' => 'threads', 'desc' => 'Official Threads Graph API container publishing.'],
-        ['name' => 'Bluesky', 'icon' => 'bi-cloud-sun-fill', 'class' => 'bluesky', 'desc' => 'AT Protocol authentication & rich link facets.'],
     ];
 
     $capabilities = [

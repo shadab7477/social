@@ -269,7 +269,7 @@ class UnifiedInbox extends Component
             'conversations' => $conversations,
             'activeConversation' => $activeConversation,
             'clients' => $clients,
-            'platforms' => SocialPlatform::cases(),
+            'platforms' => SocialPlatform::activeCases(),
             'teamMembers' => $teamMembers,
             'metrics' => $metrics,
             'hasConnectedProfiles' => $hasConnectedProfiles,

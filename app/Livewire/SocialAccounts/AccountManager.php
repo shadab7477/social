@@ -298,7 +298,7 @@ class AccountManager extends Component
             $platformCounts[$platKey] = ($platformCounts[$platKey] ?? 0) + 1;
         }
 
-        $allPlatforms = SocialPlatform::cases();
+        $allPlatforms = SocialPlatform::activeCases();
 
         return view('livewire.social-accounts.account-manager', [
             'connections' => $connections,

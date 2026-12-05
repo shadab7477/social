@@ -52,8 +52,8 @@
                                 <div class="avatar-item bg-danger text-white d-flex align-items-center justify-content-center" style="font-size: 0.75rem;">
                                     <i class="bi bi-youtube"></i>
                                 </div>
-                                <div class="avatar-item bg-dark text-white d-flex align-items-center justify-content-center" style="font-size: 0.75rem;">
-                                    <i class="bi bi-tiktok"></i>
+                                <div class="avatar-item bg-primary text-white d-flex align-items-center justify-content-center" style="font-size: 0.75rem;">
+                                    <i class="bi bi-linkedin"></i>
                                 </div>
                                 <div class="avatar-item more-count">+2</div>
                             </div>

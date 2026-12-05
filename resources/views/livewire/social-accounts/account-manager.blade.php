@@ -173,7 +173,7 @@
                             </div>
                         </div>
 
-                        @if (in_array($platform->value, ['facebook', 'instagram', 'linkedin', 'youtube', 'google_business', 'pinterest', 'tiktok']))
+                        @if (in_array($platform->value, ['facebook', 'instagram', 'linkedin', 'youtube', 'google_business', 'pinterest']))
                             @php
                                 $currWs = app('current_workspace');
                                 $cardDirectUrl = $currWs ? route('client-connect.oauth', ['uuid' => $currWs->uuid, 'platform' => $platform->value]) : '';
@@ -190,7 +190,6 @@
                             @case('instagram') Professional Business & Creator single images, reels, carousels. @break
                             @case('linkedin') Post to personal profiles & company organization pages. @break
                             @case('youtube') Resumable video uploads with daily quota monitoring. @break
-                            @case('tiktok') Official Content Posting API with creator auditing. @break
                             @case('pinterest') Pin images, videos & destination links to boards. @break
                             @case('x') OAuth 2.0 PKCE tweet posting & rate-limit safety. @break
                             @case('threads') Official Threads Graph API container publishing. @break
@@ -198,7 +197,7 @@
                     </p>
 
                     <div class="mt-auto">
-                        @if (in_array($platform->value, ['facebook', 'instagram', 'linkedin', 'youtube', 'google_business', 'pinterest', 'tiktok']))
+                        @if (in_array($platform->value, ['facebook', 'instagram', 'linkedin', 'youtube', 'google_business', 'pinterest']))
                             @php
                                 $currWs = app('current_workspace');
                                 $cardDirectUrl = $currWs ? route('client-connect.oauth', ['uuid' => $currWs->uuid, 'platform' => $platform->value]) : '';

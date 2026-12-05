@@ -291,7 +291,7 @@ class ContentCalendar extends Component
 
         return view('livewire.calendar.content-calendar', [
             'clients' => $clients,
-            'platforms' => SocialPlatform::cases(),
+            'platforms' => SocialPlatform::activeCases(),
             'statuses' => PostStatus::cases(),
             'selectedVariant' => $selectedVariant,
         ]);

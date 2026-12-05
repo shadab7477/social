@@ -67,5 +67,18 @@ enum SocialPlatform: string
     {
         return in_array($this, [self::X, self::TIKTOK, self::PINTEREST], true);
     }
+
+    /**
+     * Active platforms exposed in UI grids, filters, and connect flows.
+     *
+     * @return array<int, self>
+     */
+    public static function activeCases(): array
+    {
+        return array_values(array_filter(
+            self::cases(),
+            fn (self $platform): bool => !in_array($platform, [self::TIKTOK, self::BLUESKY], true)
+        ));
+    }
 }
 
