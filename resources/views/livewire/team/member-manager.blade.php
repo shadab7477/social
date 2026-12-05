@@ -1,20 +1,13 @@
 <div>
     <!-- Page Header & Action Bar -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-        <div>
-            <h4 class="fw-bold text-dark mb-1">
-                <i class="bi bi-people text-primary me-2"></i>Team & Role Management
-            </h4>
-            <p class="text-muted small mb-0">
-                Manage agency team members, permissions, and client reviewers for this workspace.
-            </p>
-        </div>
-        <div>
-            <button wire:click="openInviteModal" class="btn btn-primary d-inline-flex align-items-center gap-2">
-                <i class="bi bi-envelope-plus"></i>
-                <span>Invite Member</span>
-            </button>
-        </div>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <p class="text-muted small mb-0">
+            Manage agency team members, permissions, and client reviewers for this workspace.
+        </p>
+        <button wire:click="openInviteModal" class="btn-black-pill">
+            <i class="bi bi-envelope-plus" aria-hidden="true"></i>
+            <span>Invite Member</span>
+        </button>
     </div>
 
     @if ($lastInviteLink)

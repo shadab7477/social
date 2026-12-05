@@ -95,7 +95,7 @@ class SocialInboxService
     {
         return DB::transaction(function () use ($conversation, $staffUser, $replyText) {
             $profile = $conversation->socialProfile;
-            $accessToken = $profile->access_token ?? $profile->connection?->access_token;
+            $accessToken = $profile->connection?->getValidAccessToken() ?? $profile->access_token;
 
             // Live Platform API Reply dispatch
             if ($accessToken && !empty($conversation->external_conversation_id) && !str_starts_with($conversation->external_conversation_id, 'demo_')) {
@@ -208,7 +208,10 @@ class SocialInboxService
 
         $ingested = 0;
         foreach ($profiles as $profile) {
-            $token = $profile->access_token ?? $profile->connection?->access_token;
+            $token = $profile->connection?->getValidAccessToken() ?? $profile->access_token;
+            if ($token && $profile->access_token !== $token) {
+                $profile->update(['access_token' => $token]);
+            }
             if (!$token || !$profile->profile_id) {
                 continue;
             }

@@ -1,12 +1,7 @@
 <div class="billing-wrapper">
     <!-- Header -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
-        <div>
-            <h4 class="fw-bold mb-1 text-dark">
-                <i class="bi bi-credit-card-2-front me-2 text-primary"></i> Billing &amp; Plans
-            </h4>
-            <p class="text-muted small mb-0">Manage your subscription tier, workspace quotas, and monthly resource usage.</p>
-        </div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <p class="text-muted small mb-0">Manage your subscription tier, workspace quotas, and monthly resource usage.</p>
 
         <div class="btn-group bg-white p-1 rounded-pill border shadow-xs" role="group">
             <button type="button" wire:click="toggleCycle('monthly')" class="btn btn-sm rounded-pill px-3 {{ $billingCycle === 'monthly' ? 'btn-dark' : 'btn-light border-0 bg-transparent' }}">Monthly</button>
@@ -15,22 +10,22 @@
     </div>
 
     @if ($feedbackMessage)
-        <div class="alert alert-success alert-dismissible fade show rounded-3 mb-4 py-2 d-flex align-items-center" role="alert">
-            <i class="bi bi-check-circle-fill me-2"></i>
+        <div class="alert alert-success alert-dismissible fade show rounded-3 mb-3 py-2 d-flex align-items-center" role="alert">
+            <i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>
             <div>{{ $feedbackMessage }}</div>
-            <button type="button" class="btn-close py-2" wire:click="$set('feedbackMessage', null)"></button>
+            <button type="button" class="btn-close py-2" wire:click="$set('feedbackMessage', null)" aria-label="Close"></button>
         </div>
     @endif
 
     <!-- Usage KPIs & Quota Chart Row -->
-    <div class="row g-4 mb-4">
+    <div class="row g-3 mb-3">
         <div class="col-lg-7">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
-                    <h6 class="fw-bold mb-0 text-dark">Current Plan Usage ({{ $activePlan['name'] }})</h6>
+            <div class="card border shadow-sm rounded-3 h-100 mb-0">
+                <div class="card-header bg-white py-2 px-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h2 class="h6 fw-bold mb-0 text-dark">Current Plan Usage ({{ $activePlan['name'] }})</h2>
                     <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1">Active</span>
                 </div>
-                <div class="card-body p-4">
+                <div class="card-body p-3">
                     <div class="mb-3">
                         <div class="d-flex justify-content-between small fw-semibold mb-1">
                             <span>Connected Social Profiles</span>

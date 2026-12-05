@@ -1,15 +1,13 @@
 <div class="approval-center-wrapper">
     <!-- Top Action & Filter Row -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div>
-            <h4 class="fw-bold mb-1 text-dark">
-                <i class="bi bi-shield-check text-primary me-2"></i> Approval Center
-            </h4>
-            <p class="text-muted small mb-0">Multi-tier content review: Agency internal manager checks and client final sign-offs.</p>
+            <h2 class="h6 fw-bold mb-0 text-dark">Approval Center</h2>
+            <p class="text-muted small mb-0">Multi-tier review: agency manager checks and client final sign-offs.</p>
         </div>
         <div class="d-flex gap-2">
-            <a href="{{ route('composer') }}" class="btn btn-primary btn-sm d-inline-flex align-items-center">
-                <i class="bi bi-pencil-square me-1"></i> Compose Post
+            <a href="{{ route('composer') }}" wire:navigate class="btn-black-pill text-decoration-none">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> <span>Compose Post</span>
             </a>
         </div>
     </div>

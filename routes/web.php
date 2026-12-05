@@ -86,9 +86,7 @@ Route::middleware(['auth', 'workspace'])->group(function () {
         Route::get('/team', \App\Livewire\Team\MemberManager::class)->name('team.index');
         Route::get('/automations', \App\Livewire\Automations\AutomationManager::class)->name('automations.index');
         Route::get('/billing', \App\Livewire\Billing\BillingManager::class)->name('billing.index');
-        Route::get('/settings', function () {
-            return view('dashboard', ['headerTitle' => 'Workspace Settings']);
-        })->name('settings.index');
+        Route::get('/settings', \App\Livewire\Settings\WorkspaceSettings::class)->name('settings.index');
     });
 });
 

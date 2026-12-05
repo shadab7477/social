@@ -1,54 +1,49 @@
 <div class="automations-wrapper">
     <!-- Header -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
-        <div>
-            <h4 class="fw-bold mb-1 text-dark">
-                <i class="bi bi-robot me-2 text-primary"></i> Automations &amp; RSS
-            </h4>
-            <p class="text-muted small mb-0">Automate RSS feed posting, recurring queues, analytics sync, and scheduled reports.</p>
-        </div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <p class="text-muted small mb-0">Automate RSS feed posting, recurring queues, analytics sync, and scheduled reports.</p>
         <button type="button" wire:click="$set('showCreateModal', true)" class="btn-black-pill">
-            <i class="bi bi-plus-lg"></i> <span>New Automation</span>
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> <span>New Automation</span>
         </button>
     </div>
 
     @if ($feedbackMessage)
-        <div class="alert alert-success alert-dismissible fade show rounded-3 mb-4 py-2 d-flex align-items-center" role="alert">
-            <i class="bi bi-check-circle-fill me-2"></i>
+        <div class="alert alert-success alert-dismissible fade show rounded-3 mb-3 py-2 d-flex align-items-center" role="alert">
+            <i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>
             <div>{{ $feedbackMessage }}</div>
-            <button type="button" class="btn-close py-2" wire:click="$set('feedbackMessage', null)"></button>
+            <button type="button" class="btn-close py-2" wire:click="$set('feedbackMessage', null)" aria-label="Close"></button>
         </div>
     @endif
 
     <!-- Stats Row + Activity Chart -->
-    <div class="row g-4 mb-4">
+    <div class="row g-3 mb-3">
         <div class="col-lg-5">
-            <div class="row g-3 h-100">
+            <div class="row g-2 g-sm-3 h-100">
                 <div class="col-6">
-                    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                    <div class="card border shadow-sm rounded-3 p-3 h-100 mb-0">
                         <div class="small text-muted mb-1">Active Workflows</div>
-                        <div class="fs-3 fw-bold text-dark">{{ $stats['active_rules'] + 2 }}</div>
-                        <small class="text-success"><i class="bi bi-lightning-charge-fill"></i> Running</small>
+                        <div class="fs-4 fw-bold text-dark">{{ $stats['active_rules'] }}</div>
+                        <small class="text-success"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i> Custom Rules (+2 System)</small>
                     </div>
                 </div>
                 <div class="col-6">
-                    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                    <div class="card border shadow-sm rounded-3 p-3 h-100 mb-0">
                         <div class="small text-muted mb-1">Queued Posts</div>
-                        <div class="fs-3 fw-bold text-primary">{{ $stats['scheduled'] }}</div>
+                        <div class="fs-4 fw-bold text-primary">{{ $stats['scheduled'] }}</div>
                         <small class="text-muted">Auto-dispatched</small>
                     </div>
                 </div>
                 <div class="col-6">
-                    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                    <div class="card border shadow-sm rounded-3 p-3 h-100 mb-0">
                         <div class="small text-muted mb-1">Published Total</div>
-                        <div class="fs-3 fw-bold text-success">{{ $stats['published'] }}</div>
+                        <div class="fs-4 fw-bold text-success">{{ $stats['published'] }}</div>
                         <small class="text-muted">All profiles</small>
                     </div>
                 </div>
                 <div class="col-6">
-                    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                    <div class="card border shadow-sm rounded-3 p-3 h-100 mb-0">
                         <div class="small text-muted mb-1">Report Schedules</div>
-                        <div class="fs-3 fw-bold text-dark">{{ $stats['report_schedules'] }}</div>
+                        <div class="fs-4 fw-bold text-dark">{{ $stats['report_schedules'] }}</div>
                         <small class="text-muted">Weekly &amp; Monthly</small>
                     </div>
                 </div>
@@ -56,12 +51,12 @@
         </div>
 
         <div class="col-lg-7">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-header bg-white py-3 px-4 border-bottom">
-                    <h6 class="fw-bold mb-0 text-dark">7-Day Publishing &amp; Schedule Activity</h6>
+            <div class="card border shadow-sm rounded-3 h-100 mb-0">
+                <div class="card-header bg-white py-2 px-3 border-bottom">
+                    <h2 class="h6 fw-bold mb-0 text-dark">7-Day Publishing &amp; Schedule Activity</h2>
                 </div>
                 <div class="card-body p-3" wire:ignore>
-                    <div class="position-relative w-100" style="height: 200px;">
+                    <div class="position-relative w-100" style="height: 180px;">
                         <canvas id="automationActivityChart"></canvas>
                     </div>
                 </div>
@@ -70,9 +65,9 @@
     </div>
 
     <!-- Built-in System Automations + Custom RSS Rules -->
-    <div class="card border-0 shadow-sm rounded-4">
-        <div class="card-header bg-white py-3 px-4 border-bottom">
-            <h6 class="fw-bold mb-0 text-dark">Configured Workflows</h6>
+    <div class="card border shadow-sm rounded-3">
+        <div class="card-header bg-white py-2 px-3 border-bottom">
+            <h2 class="h6 fw-bold mb-0 text-dark">Configured Workflows</h2>
         </div>
         <div class="list-group list-group-flush">
             <!-- Built-in Scheduler -->

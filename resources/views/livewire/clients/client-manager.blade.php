@@ -1,34 +1,27 @@
 <div>
     <!-- Page Header & Action Bar -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-        <div>
-            <h4 class="fw-bold text-dark mb-1">
-                <i class="bi bi-building text-primary me-2"></i>Clients Directory
-            </h4>
-            <p class="text-muted small mb-0">
-                Manage your agency clients (e.g. restaurants, brands, retail stores) and assign dedicated team members.
-            </p>
-        </div>
-        <div>
-            <button wire:click="openCreateModal" class="btn btn-primary d-inline-flex align-items-center gap-2">
-                <i class="bi bi-plus-lg"></i>
-                <span>Add New Client</span>
-            </button>
-        </div>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <p class="text-muted small mb-0">
+            Manage agency clients, brands, and assign dedicated team members.
+        </p>
+        <button wire:click="openCreateModal" class="btn-black-pill">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <span>Add Client</span>
+        </button>
     </div>
 
     <!-- Search & Filter Controls -->
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body p-3">
+    <div class="card border shadow-sm mb-3">
+        <div class="card-body p-2 p-sm-3">
             <div class="row g-2 align-items-center">
                 <div class="col-md-6 col-lg-8">
-                    <div class="input-group">
-                        <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                        <input type="text" class="form-control bg-light border-start-0" wire:model.live.debounce.300ms="search" placeholder="Search by client name, client code, or contact...">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search" aria-hidden="true"></i></span>
+                        <input type="text" class="form-control bg-light border-start-0" wire:model.live.debounce.300ms="search" placeholder="Search by client name, code, or contact...">
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-4 d-flex gap-2">
-                    <select class="form-select bg-light" wire:model.live="statusFilter">
+                    <select class="form-select form-select-sm bg-light" wire:model.live="statusFilter" aria-label="Filter by client status">
                         <option value="all">All Statuses</option>
                         <option value="active">Active Clients</option>
                         <option value="paused">Paused</option>
@@ -40,20 +33,20 @@
     </div>
 
     <!-- Clients Table / List -->
-    <div class="card border-0 shadow-sm">
+    <div class="card border shadow-sm">
         <div class="card-body p-0">
             @if ($clients->count() > 0)
                 <div class="table-wrapper table-responsive" tabindex="0" role="region" aria-label="Clients directory">
                     <table class="table table-hover align-middle mb-0 table-stack-mobile">
                         <thead class="table-light small text-uppercase">
                             <tr>
-                                <th class="ps-3">Client</th>
-                                <th>Code</th>
-                                <th>Primary Contact</th>
-                                <th>Timezone</th>
-                                <th>Assigned Team</th>
-                                <th>Status</th>
-                                <th class="pe-3 text-end">Actions</th>
+                                <th scope="col" class="ps-3">Client</th>
+                                <th scope="col">Code</th>
+                                <th scope="col">Primary Contact</th>
+                                <th scope="col">Timezone</th>
+                                <th scope="col">Assigned Team</th>
+                                <th scope="col">Status</th>
+                                <th scope="col" class="pe-3 text-end">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
