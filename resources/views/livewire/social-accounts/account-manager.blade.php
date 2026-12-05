@@ -2,36 +2,40 @@
     <!-- Header -->
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
         <div>
-            <h4 class="fw-bold text-dark mb-1">
-                <i class="bi bi-share text-primary me-2"></i>Social Accounts
-            </h4>
             <p class="text-muted small mb-0">
-                Connect and manage authorized social media profiles across official platforms.
+                Connect your own channels or invite a client to authorize their pages without sharing passwords.
             </p>
         </div>
-    
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-white bg-white border rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#clientConnectModal">
+                <i class="bi bi-link-45deg text-primary me-1" aria-hidden="true"></i> Share Client Connect Link
+            </button>
+            @if ($connections->pluck('profiles')->flatten()->count() > 0)
+                <a href="{{ route('composer') }}" wire:navigate class="btn-black-pill text-decoration-none">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> <span>Create Post</span>
+                </a>
+            @endif
+        </div>
     </div>
 
     @if (!config('services.facebook.client_id'))
         <div class="alert alert-info border-0 shadow-sm d-flex align-items-start gap-3 mb-4">
-            <i class="bi bi-info-circle-fill fs-5 text-primary mt-1"></i>
+            <i class="bi bi-info-circle-fill fs-5 text-primary mt-1" aria-hidden="true"></i>
             <div class="small flex-grow-1">
-                <strong class="d-block text-dark mb-1">Local Development Setup Notice</strong>
+                <strong class="d-block text-dark mb-1">Meta Setup Notice</strong>
                 <span>
-                    Your <code>META_APP_ID</code> and <code>META_APP_SECRET</code> are currently empty in <code>.env</code>. To connect live Meta accounts, register an app at <a href="https://developers.facebook.com" target="_blank" class="alert-link text-decoration-underline">developers.facebook.com</a> and paste your credentials into <code>.env</code>.
-                    <br>
-                    <strong>Testing locally?</strong> Click the <strong>⚡ Connect Demo Accounts</strong> button above to immediately simulate authorized Facebook, Instagram, and LinkedIn accounts for testing Post Composer, Calendar, Approvals, and Analytics!
+                    Add your <code>META_APP_ID</code> and <code>META_APP_SECRET</code> in <code>.env</code> from <a href="https://developers.facebook.com" target="_blank" class="alert-link text-decoration-underline">developers.facebook.com</a> to enable Facebook and Instagram connections.
                 </span>
             </div>
         </div>
     @endif
 
     <!-- Active Connections & Profiles Section -->
-    <div class="card border-0 shadow-sm mb-5">
+    <div class="card border shadow-sm mb-4">
         <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between">
-            <h6 class="fw-bold mb-0 text-dark">
-                <i class="bi bi-check2-circle text-success me-2"></i>Connected Profiles & Pages ({{ $connections->pluck('profiles')->flatten()->count() }})
-            </h6>
+            <h2 class="h6 fw-bold mb-0 text-dark">
+                <i class="bi bi-check2-circle text-success me-2" aria-hidden="true"></i>Connected Profiles &amp; Pages ({{ $connections->pluck('profiles')->flatten()->count() }})
+            </h2>
         </div>
         <div class="card-body p-0">
             @if ($connections->count() > 0)
@@ -39,13 +43,13 @@
                     <table class="table table-hover align-middle mb-0 table-stack-mobile">
                         <thead class="table-light small text-uppercase">
                             <tr>
-                                <th class="ps-3">Profile / Page</th>
-                                <th>Platform</th>
-                                <th>Assigned Client</th>
-                                <th>Connection Health</th>
-                                <th>Publishing</th>
-                                <th>Last Sync</th>
-                                <th class="pe-3 text-end">Actions</th>
+                                <th scope="col" class="ps-3">Profile / Page</th>
+                                <th scope="col">Platform</th>
+                                <th scope="col">Assigned Client</th>
+                                <th scope="col">Health</th>
+                                <th scope="col">Publishing</th>
+                                <th scope="col">Last Sync</th>
+                                <th scope="col" class="pe-3 text-end">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -148,93 +152,88 @@
     </div>
 
     <!-- Available Platforms Grid -->
-    <h5 class="fw-bold text-dark mb-3">Available Platforms</h5>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="h5 fw-bold text-dark mb-0">Connect a Platform</h2>
+        <span class="text-muted small">Use the share icon on any card to send a direct client invite</span>
+    </div>
     <div class="row g-3">
         @foreach ($allPlatforms as $platform)
             @php
                 $connectedCount = $platformCounts[$platform->value] ?? 0;
+                $isOAuthReady = in_array($platform->value, ['facebook', 'instagram', 'linkedin', 'youtube', 'google_business', 'pinterest'], true);
             @endphp
-            <div class="col-xl-3 col-lg-4 col-md-6 col-sm-6">
-                <div class="card h-100 border shadow-sm p-3 d-flex flex-column">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="platform-icon {{ $platform->cssClass() }}">
-                                <i class="bi {{ $platform->icon() }}"></i>
+            <div class="col-xl-4 col-md-6">
+                <div class="card-frosted h-100 p-3 p-sm-4 d-flex flex-column">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-3 min-w-0">
+                            <span class="platform-icon {{ $platform->cssClass() }} flex-shrink-0">
+                                <i class="bi {{ $platform->icon() }}" aria-hidden="true"></i>
                             </span>
-                            <div>
-                                <h6 class="fw-bold mb-0 text-dark">{{ $platform->label() }}</h6>
+                            <div class="min-w-0">
+                                <h3 class="h6 fw-bold mb-0 text-dark text-truncate">{{ $platform->label() }}</h3>
                                 @if ($connectedCount > 0)
-                                    <span class="text-success small fw-medium">
-                                        <i class="bi bi-check-circle-fill"></i> {{ $connectedCount }} Profile(s)
+                                    <span class="badge bg-success-subtle text-success rounded-pill px-2 py-0 fw-semibold" style="font-size: 0.72rem;">
+                                        <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>{{ $connectedCount }} Connected
                                     </span>
                                 @else
-                                    <span class="text-muted small">Not connected</span>
+                                    <span class="text-muted" style="font-size: 0.75rem;">Not connected</span>
                                 @endif
                             </div>
                         </div>
-
-                        @if (in_array($platform->value, ['facebook', 'instagram', 'linkedin', 'youtube', 'google_business', 'pinterest']))
-                            @php
-                                $currWs = app('current_workspace');
-                                $cardDirectUrl = $currWs ? route('client-connect.oauth', ['uuid' => $currWs->uuid, 'platform' => $platform->value]) : '';
-                            @endphp
-                            <button type="button" class="btn btn-xs btn-light border text-muted px-2 py-1 rounded-pill" onclick="navigator.clipboard.writeText('{{ $cardDirectUrl }}'); this.innerHTML='<i class=\'bi bi-check text-success\'></i> Copied!'; setTimeout(() => this.innerHTML='<i class=\'bi bi-link-45deg\'></i> Link', 2000);" title="Copy Direct Client URL (Instant redirect to {{ $platform->label() }})">
-                                <i class="bi bi-link-45deg"></i> Link
-                            </button>
-                        @endif
                     </div>
 
                     <p class="text-muted small mb-4 flex-grow-1">
                         @switch($platform->value)
-                            @case('facebook') Direct publishing for Pages, Reels & Feed. @break
-                            @case('instagram') Professional Business & Creator single images, reels, carousels. @break
-                            @case('linkedin') Post to personal profiles & company organization pages. @break
-                            @case('youtube') Resumable video uploads with daily quota monitoring. @break
-                            @case('pinterest') Pin images, videos & destination links to boards. @break
-                            @case('x') OAuth 2.0 PKCE tweet posting & rate-limit safety. @break
-                            @case('threads') Official Threads Graph API container publishing. @break
+                            @case('facebook') Publish posts, photos, videos &amp; Reels to Facebook Pages. @break
+                            @case('instagram') Schedule single posts, carousels &amp; Reels to Business accounts. @break
+                            @case('linkedin') Share updates to Personal Profiles &amp; Company Pages. @break
+                            @case('youtube') Upload standard videos &amp; Shorts with custom thumbnails. @break
+                            @case('pinterest') Pin images, videos &amp; destination links straight to boards. @break
+                            @case('google_business') Publish local posts, offers &amp; CTAs on Google Search &amp; Maps. @break
+                            @case('x') Direct tweet publishing &amp; media uploads (coming soon). @break
+                            @case('threads') Threads container publishing (coming soon). @break
                         @endswitch
                     </p>
 
                     <div class="mt-auto">
-                        @if (in_array($platform->value, ['facebook', 'instagram', 'linkedin', 'youtube', 'google_business', 'pinterest']))
+                        @if ($isOAuthReady)
                             @php
                                 $currWs = app('current_workspace');
                                 $cardDirectUrl = $currWs ? route('client-connect.oauth', ['uuid' => $currWs->uuid, 'platform' => $platform->value]) : '';
                                 $platformWaText = 'Hi! Please click this secure link to connect your official ' . $platform->label() . ' account for ' . ($currWs?->name ?? 'our agency') . ': ' . $cardDirectUrl;
                             @endphp
                             <div class="d-flex align-items-center gap-2">
-                                <a href="{{ route('oauth.connect', ['platform' => $platform->value]) }}" class="btn btn-outline-primary btn-sm flex-grow-1 d-flex align-items-center justify-content-center gap-2">
-                                    <i class="bi bi-plus-lg"></i>
-                                    <span>Connect {{ $platform->label() }}</span>
+                                <a href="{{ route('oauth.connect', ['platform' => $platform->value]) }}" class="btn {{ $connectedCount > 0 ? 'btn-outline-dark' : 'btn-dark' }} btn-sm rounded-pill flex-grow-1 d-flex align-items-center justify-content-center gap-2 fw-semibold">
+                                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                    <span>{{ $connectedCount > 0 ? 'Add Another' : 'Connect ' . $platform->label() }}</span>
                                 </a>
 
                                 <!-- Client Direct Connect Share Dropdown -->
                                 <div class="dropdown">
-                                    <button type="button" class="btn btn-primary btn-sm px-2 d-flex align-items-center justify-content-center" data-bs-toggle="dropdown" aria-expanded="false" title="Copy / Share Client Direct URL (Instant Redirect to {{ $platform->label() }})">
-                                        <i class="bi bi-link-45deg fs-6"></i>
+                                    <button type="button" class="btn btn-light border btn-sm rounded-pill px-2 d-flex align-items-center justify-content-center" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Share {{ $platform->label() }} client invite link" title="Share Client Connect Link">
+                                        <i class="bi bi-share" aria-hidden="true"></i>
                                     </button>
-                                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2" style="width: min(260px, calc(100dvw - 2rem));">
+                                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2" style="width: min(260px, calc(100dvw - 2rem)); border-radius: 16px;">
                                         <li class="px-2 py-1">
-                                            <span class="small fw-bold text-dark d-block">Client Direct URL</span>
-                                            <span class="text-muted" style="font-size: 0.72rem;">Client taps this link and logs in directly with {{ $platform->label() }}.</span>
+                                            <span class="small fw-bold text-dark d-block">Invite Client for {{ $platform->label() }}</span>
+                                            <span class="text-muted" style="font-size: 0.72rem;">Client taps this link to authorize directly without sharing passwords.</span>
                                         </li>
                                         <li><hr class="dropdown-divider my-1"></li>
                                         <li>
                                             <button type="button" class="dropdown-item small d-flex align-items-center gap-2 py-2 rounded" onclick="navigator.clipboard.writeText('{{ $cardDirectUrl }}'); this.innerHTML='<i class=\'bi bi-check-lg text-success\'></i> <span>URL Copied!</span>'; setTimeout(() => this.innerHTML='<i class=\'bi bi-clipboard\'></i> <span>Copy Direct URL</span>', 2000);">
-                                                <i class="bi bi-clipboard"></i>
+                                                <i class="bi bi-clipboard" aria-hidden="true"></i>
                                                 <span>Copy Direct URL</span>
                                             </button>
                                         </li>
                                         <li>
                                             <a class="dropdown-item small d-flex align-items-center gap-2 py-2 rounded text-success" href="https://api.whatsapp.com/send?text={{ urlencode($platformWaText) }}" target="_blank">
-                                                <i class="bi bi-whatsapp"></i>
+                                                <i class="bi bi-whatsapp" aria-hidden="true"></i>
                                                 <span>Share on WhatsApp</span>
                                             </a>
                                         </li>
                                         <li>
                                             <a class="dropdown-item small d-flex align-items-center gap-2 py-2 rounded text-muted" href="mailto:?subject={{ urlencode('Connect your ' . $platform->label() . ' account') }}&body={{ urlencode($platformWaText) }}">
-                                                <i class="bi bi-envelope"></i>
+                                                <i class="bi bi-envelope" aria-hidden="true"></i>
                                                 <span>Share via Email</span>
                                             </a>
                                         </li>
@@ -242,8 +241,8 @@
                                 </div>
                             </div>
                         @else
-                            <button class="btn btn-light border btn-sm w-100 text-muted" disabled>
-                                <i class="bi bi-clock-history me-1"></i> Phase 15
+                            <button type="button" class="btn btn-light border btn-sm rounded-pill w-100 text-muted" disabled>
+                                <i class="bi bi-clock me-1" aria-hidden="true"></i> Coming Soon
                             </button>
                         @endif
                     </div>

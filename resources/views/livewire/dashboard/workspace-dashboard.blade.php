@@ -2,190 +2,103 @@
     <div class="row g-4">
         <!-- Main Column (Left / Center, 8 cols) -->
         <div class="col-xl-8 col-lg-7">
-            <!-- Section 1: Your activities today -->
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                <h4 class="fw-bold text-dark mb-0" style="letter-spacing: -0.02em;">
-                    Your activities today <span class="text-secondary fw-normal">({{ $totalConnectedProfiles }})</span>
-                </h4>
-                <a href="{{ route('social-accounts.index') }}" class="text-dark small fw-bold text-decoration-none d-flex align-items-center gap-1">
-                    <span>Connected Accounts</span> <i class="bi bi-arrow-right"></i>
-                </a>
+            <!-- Section 1: Clean Quick-Action Banner -->
+            <div class="card-frosted p-3 p-sm-4 mb-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <div class="d-flex align-items-center gap-3 min-w-0">
+                        <div class="icon-chip {{ $totalConnectedProfiles > 0 ? 'chip-emerald' : 'chip-indigo' }}" style="width: 44px; height: 44px;">
+                            <i class="bi {{ $totalConnectedProfiles > 0 ? 'bi-lightning-charge-fill' : 'bi-plug-fill' }} fs-5" aria-hidden="true"></i>
+                        </div>
+                        <div class="min-w-0">
+                            @if ($totalConnectedProfiles > 0)
+                                <h2 class="h5 fw-bold text-dark mb-1">
+                                    {{ $totalConnectedProfiles }} {{ $totalConnectedProfiles === 1 ? 'Channel' : 'Channels' }} Ready to Publish
+                                </h2>
+                                <p class="text-muted small mb-0">
+                                    @if ($nextScheduledVariant && $nextScheduledVariant->scheduled_at)
+                                        Next post scheduled {{ $nextScheduledVariant->scheduled_at->diffForHumans() }} ({{ $workspace->timezone ?? 'Asia/Kolkata' }}).
+                                    @else
+                                        Create a post once and schedule or publish across your connected social pages.
+                                    @endif
+                                </p>
+                            @else
+                                <h2 class="h5 fw-bold text-dark mb-1">Step 1: Connect your social accounts</h2>
+                                <p class="text-muted small mb-0">
+                                    Link Facebook, Instagram, LinkedIn, YouTube, Pinterest, or Google Business to start publishing.
+                                </p>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                        <a href="{{ route('social-accounts.index') }}" wire:navigate class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold">
+                            <i class="bi bi-share me-1" aria-hidden="true"></i> Connected Accounts
+                        </a>
+                        <a href="{{ route('composer') }}" wire:navigate class="btn-black-pill text-decoration-none">
+                            <i class="bi bi-plus-lg" aria-hidden="true"></i> <span>New Post</span>
+                        </a>
+                    </div>
+                </div>
             </div>
 
-            <!-- Pastel Activities Cards Row -->
+            <!-- Section 2: Clean 4-Metric KPI Row -->
             <div class="row g-3 mb-4">
-                <!-- Mint Card 1: Meta Suite -->
-                <div class="col-md-6">
-                    <div class="card-pastel-mint p-3 p-sm-4 h-100 position-relative">
-                        <div class="d-flex align-items-center justify-content-between mb-3">
-                            <!-- Avatar Cluster Pile -->
-                            <div class="avatar-pile">
-                                <div class="avatar-item bg-primary text-white d-flex align-items-center justify-content-center" style="font-size: 0.75rem;">
-                                    <i class="bi bi-facebook"></i>
-                                </div>
-                                <div class="avatar-item bg-danger text-white d-flex align-items-center justify-content-center" style="font-size: 0.75rem;">
-                                    <i class="bi bi-instagram"></i>
-                                </div>
-                                <div class="avatar-item more-count">+{{ max(1, $totalConnectedProfiles) }}</div>
-                            </div>
-                            <span class="badge bg-white text-dark rounded-pill px-2 py-1 shadow-sm small fw-bold">
-                                ⭐ 4.9
+                <div class="col-6 col-md-3">
+                    <a href="{{ route('posts.index') }}" wire:navigate class="card-frosted p-3 h-100 d-flex flex-column justify-content-between text-decoration-none">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="small fw-semibold text-muted">Published</span>
+                            <span class="icon-chip chip-emerald" style="width: 30px; height: 30px; font-size: 0.85rem;">
+                                <i class="bi bi-check2-circle" aria-hidden="true"></i>
                             </span>
                         </div>
-                        <div class="d-flex align-items-end justify-content-between gap-2">
-                            <div class="min-w-0">
-                                <h5 class="fw-bold mb-1">Meta & Instagram</h5>
-                                <span class="small opacity-75">Feed, Reels & Stories Publishing</span>
-                            </div>
-                            <a href="{{ route('social-accounts.index') }}" class="btn-circle-arrow flex-shrink-0" title="Open Meta Channels" aria-label="Open Meta Channels">
-                                ↗
-                            </a>
-                        </div>
-                    </div>
+                        <div class="fs-3 fw-bold text-dark lh-1">{{ $publishedPostsCount }}</div>
+                    </a>
                 </div>
 
-                <!-- Blush Pink Card 2: YouTube Hub -->
-                <div class="col-md-6">
-                    <div class="card-pastel-pink p-3 p-sm-4 h-100 position-relative">
-                        <div class="d-flex align-items-center justify-content-between mb-3">
-                            <div class="avatar-pile">
-                                <div class="avatar-item bg-danger text-white d-flex align-items-center justify-content-center" style="font-size: 0.75rem;">
-                                    <i class="bi bi-youtube"></i>
-                                </div>
-                                <div class="avatar-item bg-primary text-white d-flex align-items-center justify-content-center" style="font-size: 0.75rem;">
-                                    <i class="bi bi-linkedin"></i>
-                                </div>
-                                <div class="avatar-item more-count">+2</div>
-                            </div>
-                            <span class="badge bg-white text-dark rounded-pill px-2 py-1 shadow-sm small fw-bold">
-                                ⭐ 4.8
+                <div class="col-6 col-md-3">
+                    <a href="{{ route('calendar') }}" wire:navigate class="card-frosted p-3 h-100 d-flex flex-column justify-content-between text-decoration-none">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="small fw-semibold text-muted">Scheduled</span>
+                            <span class="icon-chip chip-amber" style="width: 30px; height: 30px; font-size: 0.85rem;">
+                                <i class="bi bi-clock" aria-hidden="true"></i>
                             </span>
                         </div>
-                        <div class="d-flex align-items-end justify-content-between gap-2">
-                            <div class="min-w-0">
-                                <h5 class="fw-bold mb-1">Video & YouTube Hub</h5>
-                                <span class="small opacity-75">Custom Thumbnails & Resumable Upload</span>
-                            </div>
-                            <a href="{{ route('composer') }}" class="btn-circle-arrow flex-shrink-0" title="Create Video Post" aria-label="Create Video Post">
-                                ↗
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Section 2: Publishing & Growth Progress (Metric Pills Row) -->
-            <h4 class="fw-bold text-dark mb-3" style="letter-spacing: -0.02em;">
-                Publishing progress
-            </h4>
-
-            <div class="row g-3 mb-4">
-                <!-- Mint Metric: Completed / Delivered -->
-                <div class="col-6 col-md-3 col-xl">
-                    <div class="card-pastel-mint p-3 h-100 d-flex flex-column justify-content-between">
-                        <span class="small fw-bold opacity-75 mb-2">Completed</span>
-                        <div class="d-flex align-items-baseline justify-content-between gap-2">
-                            <h2 class="fw-bold mb-0">{{ $publishedPostsCount }}</h2>
-                            <a href="{{ route('posts.index') }}" class="btn-circle-arrow flex-shrink-0" style="width: 32px; height: 32px; font-size: 0.85rem;" title="View Posts" aria-label="View Posts">
-                                ↗
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Butter Yellow Metric: Scheduled Queue -->
-                <div class="col-6 col-md-3 col-xl">
-                    <div class="card-pastel-yellow p-3 h-100 d-flex flex-column justify-content-between">
-                        <span class="small fw-bold opacity-75 mb-2">Queued</span>
-                        <div class="d-flex align-items-baseline justify-content-between gap-2">
-                            <h2 class="fw-bold mb-0">{{ $scheduledPostsCount }}</h2>
-                            <a href="{{ route('calendar') }}" class="btn-circle-arrow flex-shrink-0" style="width: 32px; height: 32px; font-size: 0.85rem;" title="View Calendar" aria-label="View Calendar">
-                                ↗
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Lavender Metric: Pending Approvals -->
-                <div class="col-6 col-md-3 col-xl">
-                    <div class="card-pastel-lavender p-3 h-100 d-flex flex-column justify-content-between">
-                        <span class="small fw-bold opacity-75 mb-2">Approvals</span>
-                        <div class="d-flex align-items-baseline justify-content-between gap-2">
-                            <h2 class="fw-bold mb-0">{{ $pendingApprovalsCount }}</h2>
-                            <a href="{{ route('approvals.index') }}" class="btn-circle-arrow flex-shrink-0" style="width: 32px; height: 32px; font-size: 0.85rem;" title="View Approvals" aria-label="View Approvals">
-                                ↗
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Ice Blue Metric: Active Clients -->
-                <div class="col-6 col-md-3 col-xl">
-                    <div class="card-pastel-blue p-3 h-100 d-flex flex-column justify-content-between">
-                        <span class="small fw-bold opacity-75 mb-2">Clients</span>
-                        <div class="d-flex align-items-baseline justify-content-between gap-2">
-                            <h2 class="fw-bold mb-0">{{ $clientsCount }}</h2>
-                            <a href="{{ route('clients.index') }}" class="btn-circle-arrow flex-shrink-0" style="width: 32px; height: 32px; font-size: 0.85rem;" title="View Clients" aria-label="View Clients">
-                                ↗
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Section 3: Feature Progress Bars (Pastel Yellow & Pink) -->
-            <div class="card-pastel-yellow p-3 p-sm-4 mb-3 position-relative">
-                <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
-                    <div class="min-w-0">
-                        <div class="d-flex align-items-center gap-2 mb-1">
-                            <i class="bi bi-lightning-charge-fill text-dark"></i>
-                            <span class="small fw-bold text-uppercase" style="letter-spacing: 0.05em;">Next Scheduled Release</span>
-                        </div>
-                        <span class="small opacity-75 d-block mb-1">
-                            <i class="bi bi-clock me-1"></i> {{ $nextScheduledVariant && $nextScheduledVariant->scheduled_at ? $nextScheduledVariant->scheduled_at->diffForHumans() : 'No posts in queue' }}
-                        </span>
-                        <h5 class="fw-bold text-dark mb-3">
-                            {{ $nextScheduledVariant ? Str::limit($nextScheduledVariant->custom_caption ?: ($nextScheduledVariant->post?->base_caption ?: 'Campaign Post'), 50) : 'Active Multi-Channel Publishing Pipeline' }}
-                        </h5>
-                    </div>
-                    <a href="{{ route('composer') }}" class="btn-circle-arrow" title="Create Post">
-                        ↗
+                        <div class="fs-3 fw-bold text-dark lh-1">{{ $scheduledPostsCount }}</div>
                     </a>
                 </div>
-                <!-- Progress Line Indicator -->
-                <div class="w-100 bg-dark bg-opacity-10 rounded-pill" style="height: 5px;">
-                    <div class="bg-dark rounded-pill" style="width: {{ $scheduledPostsCount > 0 ? '70%' : '100%' }}; height: 5px;"></div>
-                </div>
-            </div>
 
-            <div class="card-pastel-pink p-3 p-sm-4 mb-4 position-relative">
-                <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
-                    <div class="min-w-0">
-                        <div class="d-flex align-items-center gap-2 mb-1">
-                            <i class="bi bi-broadcast text-dark"></i>
-                            <span class="small fw-bold text-uppercase" style="letter-spacing: 0.05em;">Social Channels Status</span>
+                <div class="col-6 col-md-3">
+                    <a href="{{ route('approvals.index') }}" wire:navigate class="card-frosted p-3 h-100 d-flex flex-column justify-content-between text-decoration-none">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="small fw-semibold text-muted">Approvals</span>
+                            <span class="icon-chip chip-indigo" style="width: 30px; height: 30px; font-size: 0.85rem;">
+                                <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                            </span>
                         </div>
-                        <span class="small opacity-75 d-block mb-1">
-                            {{ $totalConnectedProfiles }} active profiles &bull; {{ $workspace->timezone ?? 'Asia/Kolkata' }}
-                        </span>
-                        <h5 class="fw-bold text-dark mb-3">
-                            Live Token Encryption & Background Queue Dispatched
-                        </h5>
-                    </div>
-                    <a href="{{ route('social-accounts.index') }}" class="btn-circle-arrow flex-shrink-0" title="Manage Accounts" aria-label="Manage Accounts">
-                        ↗
+                        <div class="fs-3 fw-bold text-dark lh-1">{{ $pendingApprovalsCount }}</div>
                     </a>
                 </div>
-                <div class="w-100 bg-dark bg-opacity-10 rounded-pill" style="height: 5px;">
-                    <div class="bg-dark rounded-pill" style="width: 100%; height: 5px;"></div>
+
+                <div class="col-6 col-md-3">
+                    <a href="{{ route('clients.index') }}" wire:navigate class="card-frosted p-3 h-100 d-flex flex-column justify-content-between text-decoration-none">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="small fw-semibold text-muted">Clients</span>
+                            <span class="icon-chip chip-sky" style="width: 30px; height: 30px; font-size: 0.85rem;">
+                                <i class="bi bi-buildings" aria-hidden="true"></i>
+                            </span>
+                        </div>
+                        <div class="fs-3 fw-bold text-dark lh-1">{{ $clientsCount }}</div>
+                    </a>
                 </div>
             </div>
 
-            <!-- Section 4: Upcoming Queue Table (Frosted Glass Card) -->
+            <!-- Section 3: Upcoming Queue Table -->
             <div class="card-frosted p-3 p-sm-4 mb-4">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                    <h5 class="fw-bold text-dark mb-0">Publishing Timeline</h5>
-                    <a href="{{ route('posts.index') }}" class="text-dark small fw-bold text-decoration-none">
+                    <div>
+                        <h2 class="h5 fw-bold text-dark mb-0">Publishing Timeline</h2>
+                        <span class="text-muted small">Upcoming scheduled posts across your connected channels</span>
+                    </div>
+                    <a href="{{ route('posts.index') }}" wire:navigate class="text-dark small fw-semibold text-decoration-none">
                         View All Posts &rarr;
                     </a>
                 </div>
@@ -195,11 +108,11 @@
                         <table class="table table-borderless align-middle mb-0 table-stack-mobile">
                             <thead>
                                 <tr class="text-muted small text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.05em;">
-                                    <th>Post Caption</th>
-                                    <th>Channel</th>
-                                    <th>Client</th>
-                                    <th>Scheduled Time</th>
-                                    <th class="text-end">Action</th>
+                                    <th scope="col">Post Caption</th>
+                                    <th scope="col">Channel</th>
+                                    <th scope="col">Client</th>
+                                    <th scope="col">Scheduled Time</th>
+                                    <th scope="col" class="text-end">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -210,13 +123,13 @@
                                     @endphp
                                     <tr class="border-top border-light-subtle">
                                         <td class="py-3 td-primary-stack" data-label="Post Caption">
-                                            <div class="fw-bold text-dark text-truncate" style="max-width: 100%;" title="{{ $caption }}">
+                                            <div class="fw-semibold text-dark text-truncate" style="max-width: 100%;" title="{{ $caption }}">
                                                 {{ $caption }}
                                             </div>
                                         </td>
                                         <td data-label="Channel">
                                             <span class="badge bg-light text-dark border rounded-pill px-2 py-1 small">
-                                                <i class="bi {{ $plat?->icon() ?? 'bi-share' }} me-1"></i> {{ $v->socialProfile?->name ?? 'Channel' }}
+                                                <i class="bi {{ $plat?->icon() ?? 'bi-share' }} me-1" aria-hidden="true"></i> {{ $v->socialProfile?->name ?? 'Channel' }}
                                             </span>
                                         </td>
                                         <td data-label="Client">
@@ -232,8 +145,8 @@
                                             </span>
                                         </td>
                                         <td class="text-end" data-label="Action">
-                                            <a href="{{ route('calendar') }}" class="btn btn-sm btn-white bg-white border rounded-pill px-3 py-1 shadow-sm" style="font-size: 0.75rem; font-weight: 600;">
-                                                Edit
+                                            <a href="{{ route('calendar') }}" wire:navigate class="btn btn-sm btn-white bg-white border rounded-pill px-3 py-1" style="font-size: 0.75rem; font-weight: 600;">
+                                                Manage
                                             </a>
                                         </td>
                                     </tr>
@@ -243,37 +156,26 @@
                     </div>
                 @else
                     <div class="text-center py-4 text-muted">
-                        <i class="bi bi-calendar-check fs-2 text-secondary opacity-50 d-block mb-2"></i>
-                        <h6 class="fw-bold text-dark mb-1">Queue is Clear</h6>
-                        <p class="small text-muted mb-3">No posts waiting in queue right now.</p>
-                        <a href="{{ route('composer') }}" class="btn-black-pill text-decoration-none">
-                            <i class="bi bi-plus-lg"></i> Schedule Post
+                        <i class="bi bi-calendar-check fs-2 text-secondary opacity-50 d-block mb-2" aria-hidden="true"></i>
+                        <h3 class="h6 fw-bold text-dark mb-1">No Scheduled Posts</h3>
+                        <p class="small text-muted mb-3">Your queue is empty. Schedule a post or publish immediately.</p>
+                        <a href="{{ route('composer') }}" wire:navigate class="btn-black-pill text-decoration-none">
+                            <i class="bi bi-plus-lg" aria-hidden="true"></i> Schedule Post
                         </a>
                     </div>
                 @endif
             </div>
         </div>
 
-        <!-- Right Column: Lesson Schedule / Calendar & Quick Actions (4 cols) -->
+        <!-- Right Column: Mini Calendar & Client Workspaces (4 cols) -->
         <div class="col-xl-4 col-lg-5">
-            <h4 class="fw-bold text-dark mb-3" style="letter-spacing: -0.02em;">
-                Schedule & Calendar
-            </h4>
-
-            <!-- Mini Calendar Card (Reference Image 2) -->
+            <!-- Mini Calendar Card -->
             <div class="card-frosted mini-calendar-card p-3 p-sm-4 mb-4">
                 <div class="d-flex align-items-center justify-content-between mb-3">
-                    <h5 class="fw-bold text-dark mb-0" style="letter-spacing: -0.01em;">
-                        {{ $currentMonthYear }}
-                    </h5>
-                    <div class="d-flex align-items-center gap-1">
-                        <a href="{{ route('calendar') }}" class="btn btn-sm btn-link text-dark p-1 text-decoration-none" title="Previous Month">
-                            <i class="bi bi-chevron-left fw-bold"></i>
-                        </a>
-                        <a href="{{ route('calendar') }}" class="btn btn-sm btn-link text-dark p-1 text-decoration-none" title="Next Month">
-                            <i class="bi bi-chevron-right fw-bold"></i>
-                        </a>
-                    </div>
+                    <h2 class="h6 fw-bold text-dark mb-0">{{ $currentMonthYear }}</h2>
+                    <a href="{{ route('calendar') }}" wire:navigate class="small fw-semibold text-primary text-decoration-none">
+                        Open Calendar &rarr;
+                    </a>
                 </div>
 
                 <!-- Calendar Weekdays -->
@@ -297,118 +199,57 @@
                 </div>
             </div>
 
-            <!-- Scheduled Posts Cards (Mint Pastel from Reference Image 2) -->
-            <div class="d-flex flex-column gap-3 mb-4">
-                @if ($upcomingVariants->count() > 0)
-                    @foreach ($upcomingVariants->take(3) as $schItem)
-                        @php
-                            $sPlat = $schItem->socialProfile?->platform instanceof \App\Enums\SocialPlatform ? $schItem->socialProfile->platform : \App\Enums\SocialPlatform::tryFrom($schItem->socialProfile?->platform ?? '');
-                            $sCaption = $schItem->custom_caption ?: ($schItem->post?->base_caption ?: 'Scheduled Post');
-                        @endphp
-                        <div class="card-pastel-mint p-3 position-relative">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="bg-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 40px; height: 40px; flex-shrink: 0; color: #111827;">
-                                    <i class="bi {{ $sPlat?->icon() ?? 'bi-send-fill' }} fs-5"></i>
+            <!-- Up Next Queue (Max 3 Clean Items) -->
+            @if ($upcomingVariants->count() > 0)
+                <div class="card-frosted p-3 p-sm-4 mb-4">
+                    <h2 class="h6 fw-bold text-dark mb-3">Up Next</h2>
+                    <div class="d-flex flex-column gap-2">
+                        @foreach ($upcomingVariants->take(3) as $schItem)
+                            @php
+                                $sPlat = $schItem->socialProfile?->platform instanceof \App\Enums\SocialPlatform ? $schItem->socialProfile->platform : \App\Enums\SocialPlatform::tryFrom($schItem->socialProfile?->platform ?? '');
+                                $sCaption = $schItem->custom_caption ?: ($schItem->post?->base_caption ?: 'Scheduled Post');
+                            @endphp
+                            <a href="{{ route('calendar') }}" wire:navigate class="d-flex align-items-center gap-3 p-2 rounded-3 bg-light border text-decoration-none">
+                                <div class="bg-white rounded-circle border d-flex align-items-center justify-content-center flex-shrink-0 text-dark" style="width: 36px; height: 36px;">
+                                    <i class="bi {{ $sPlat?->icon() ?? 'bi-send-fill' }}" aria-hidden="true"></i>
                                 </div>
-                                <div class="flex-grow-1 text-truncate">
-                                    <div class="fw-bold text-dark text-truncate small" title="{{ $sCaption }}">
-                                        {{ $sCaption }}
-                                    </div>
-                                    <span class="small opacity-75 d-block" style="font-size: 0.75rem;">
-                                        {{ $schItem->scheduled_at ? $schItem->scheduled_at->format('l \a\t g:i A') : 'Immediately' }}
+                                <div class="flex-grow-1 min-w-0">
+                                    <div class="fw-semibold text-dark text-truncate small">{{ $sCaption }}</div>
+                                    <span class="text-muted d-block" style="font-size: 0.74rem;">
+                                        {{ $schItem->scheduled_at ? $schItem->scheduled_at->format('M d \a\t g:i A') : 'Immediately' }}
                                     </span>
                                 </div>
-                                <a href="{{ route('calendar') }}" class="btn-circle-arrow" style="width: 32px; height: 32px; font-size: 0.8rem;">
-                                    ↗
-                                </a>
-                            </div>
-                        </div>
-                    @endforeach
-                @else
-                    <div class="card-pastel-mint p-3 position-relative">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="bg-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 40px; height: 40px; flex-shrink: 0; color: #111827;">
-                                <i class="bi bi-youtube fs-5 text-danger"></i>
-                            </div>
-                            <div class="flex-grow-1 text-truncate">
-                                <div class="fw-bold text-dark text-truncate small">
-                                    Video: 'Product Feature Walkthrough'
-                                </div>
-                                <span class="small opacity-75 d-block" style="font-size: 0.75rem;">
-                                    YouTube Resumable Publishing
-                                </span>
-                            </div>
-                            <a href="{{ route('composer') }}" class="btn-circle-arrow" style="width: 32px; height: 32px; font-size: 0.8rem;">
-                                ↗
                             </a>
-                        </div>
+                        @endforeach
                     </div>
-
-                    <div class="card-pastel-mint p-3 position-relative">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="bg-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 40px; height: 40px; flex-shrink: 0; color: #111827;">
-                                <i class="bi bi-instagram fs-5 text-danger"></i>
-                            </div>
-                            <div class="flex-grow-1 text-truncate">
-                                <div class="fw-bold text-dark text-truncate small">
-                                    Post: 'Client Psychology & Strategy'
-                                </div>
-                                <span class="small opacity-75 d-block" style="font-size: 0.75rem;">
-                                    Instagram Reels & Carousel
-                                </span>
-                            </div>
-                            <a href="{{ route('composer') }}" class="btn-circle-arrow" style="width: 32px; height: 32px; font-size: 0.8rem;">
-                                ↗
-                            </a>
-                        </div>
-                    </div>
-
-                    <div class="card-pastel-mint p-3 position-relative">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="bg-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 40px; height: 40px; flex-shrink: 0; color: #111827;">
-                                <i class="bi bi-facebook fs-5 text-primary"></i>
-                            </div>
-                            <div class="flex-grow-1 text-truncate">
-                                <div class="fw-bold text-dark text-truncate small">
-                                    Post: 'Brand Growth Announcement'
-                                </div>
-                                <span class="small opacity-75 d-block" style="font-size: 0.75rem;">
-                                    Facebook Page Feed Container
-                                </span>
-                            </div>
-                            <a href="{{ route('composer') }}" class="btn-circle-arrow" style="width: 32px; height: 32px; font-size: 0.8rem;">
-                                ↗
-                            </a>
-                        </div>
-                    </div>
-                @endif
-            </div>
+                </div>
+            @endif
 
             <!-- Client Brands Quick Card -->
             <div class="card-frosted p-3 p-sm-4">
                 <div class="d-flex align-items-center justify-content-between mb-3">
-                    <h6 class="fw-bold text-dark mb-0">Client Workspaces</h6>
-                    <a href="{{ route('clients.index') }}" class="small fw-bold text-dark text-decoration-none">
+                    <h2 class="h6 fw-bold text-dark mb-0">Client Workspaces</h2>
+                    <a href="{{ route('clients.index') }}" wire:navigate class="small fw-semibold text-dark text-decoration-none">
                         Manage &rarr;
                     </a>
                 </div>
                 @if ($activeClients->count() > 0)
                     <div class="d-flex flex-column gap-2">
                         @foreach ($activeClients->take(3) as $cl)
-                            <div class="d-flex align-items-center justify-content-between gap-2 p-2 rounded-3 bg-light">
+                            <div class="d-flex align-items-center justify-content-between gap-2 p-2 rounded-3 bg-light border">
                                 <div class="d-flex align-items-center gap-2 min-w-0">
-                                    <div class="rounded-circle bg-white border d-flex align-items-center justify-content-center fw-bold text-dark shadow-sm flex-shrink-0" style="width: 30px; height: 30px; font-size: 0.75rem;">
+                                    <div class="rounded-circle bg-white border d-flex align-items-center justify-content-center fw-bold text-dark flex-shrink-0" style="width: 30px; height: 30px; font-size: 0.75rem;">
                                         {{ substr($cl->name, 0, 1) }}
                                     </div>
-                                    <span class="small fw-bold text-dark text-truncate">{{ $cl->name }}</span>
+                                    <span class="small fw-semibold text-dark text-truncate">{{ $cl->name }}</span>
                                 </div>
                                 <span class="badge bg-white text-muted border small flex-shrink-0">{{ $cl->profiles_count }} channels</span>
                             </div>
                         @endforeach
                     </div>
                 @else
-                    <p class="small text-muted mb-2">No client workspaces added yet.</p>
-                    <a href="{{ route('clients.index') }}" class="btn btn-sm btn-outline-dark rounded-pill w-100">
+                    <p class="small text-muted mb-3">Organize separate brands or clients into dedicated spaces.</p>
+                    <a href="{{ route('clients.index') }}" wire:navigate class="btn btn-sm btn-outline-dark rounded-pill w-100">
                         + Add Client Brand
                     </a>
                 @endif

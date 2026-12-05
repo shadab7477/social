@@ -31,15 +31,55 @@ $card-box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03);
 // 2. Import Bootstrap Core
 @import "bootstrap/scss/bootstrap";
 
-// Liquid Frosted Glass Body Background
+:root {
+    --target-size: 24px;
+    --surface-bg: #ffffff;
+    --surface-border: #e2e8f0;
+    --canvas-bg: #f6f8fb;
+}
+
+@media (pointer: coarse) {
+    :root {
+        --target-size: 44px;
+    }
+}
+
+// Accessible Skip Link & Focus Outlines
+.skip-link {
+    position: fixed;
+    inset-block-start: -100px;
+    inset-inline-start: 1rem;
+    z-index: 2000;
+    background: #0f172a;
+    color: #ffffff !important;
+    padding: 0.65rem 1.15rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+    transition: inset-block-start 0.15s ease;
+
+    &:focus-visible {
+        inset-block-start: 1rem;
+    }
+}
+
+:where(a:any-link, button, [role="button"], input, select, textarea, summary):focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 2px;
+}
+
+:where(button, select, input:not([type="checkbox"], [type="radio"]), [role="button"], nav a) {
+    min-block-size: var(--target-size);
+}
+
+// Clean Modern SaaS Canvas Background
 body {
-    background-color: #eef2f7;
-    background-image: 
-        radial-gradient(at 8% 12%, rgba(212, 241, 235, 0.85) 0px, transparent 40%),
-        radial-gradient(at 90% 10%, rgba(254, 221, 229, 0.8) 0px, transparent 45%),
-        radial-gradient(at 50% 45%, rgba(228, 221, 255, 0.7) 0px, transparent 50%),
-        radial-gradient(at 85% 85%, rgba(254, 234, 159, 0.7) 0px, transparent 45%),
-        radial-gradient(at 15% 85%, rgba(216, 239, 248, 0.85) 0px, transparent 45%);
+    background-color: var(--canvas-bg);
+    background-image:
+        radial-gradient(at 0% 0%, rgba(226, 232, 240, 0.55) 0px, transparent 48%),
+        radial-gradient(at 100% 0%, rgba(219, 234, 254, 0.45) 0px, transparent 42%);
     background-attachment: fixed;
     background-size: cover;
     min-block-size: 100vh;
@@ -83,17 +123,16 @@ p, li {
     }
 }
 
-// Floating Rounded Sidebar (Reference Design + Responsive Drawer)
+// Sleek Workspace Sidebar (Responsive Drawer)
 .app-sidebar {
-    width: 250px;
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(25px);
-    border: 1px solid rgba(255, 255, 255, 0.85);
-    border-radius: 28px;
+    width: 248px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.04);
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
     transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.25s ease;
     z-index: 1000;
     overflow: hidden;
@@ -146,9 +185,11 @@ p, li {
     }
 
     .sidebar-menu {
-        padding: 0.75rem 1rem;
+        padding: 0.5rem 0.85rem;
         flex: 1;
         overflow-y: auto;
+        scrollbar-gutter: stable;
+        overscroll-behavior: contain;
 
         &::-webkit-scrollbar {
             width: 4px;
@@ -159,44 +200,44 @@ p, li {
         }
 
         .menu-header {
-            font-size: 0.7rem;
-            font-weight: 800;
+            font-size: 0.68rem;
+            font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.08em;
             color: #94a3b8;
-            padding: 1rem 0.75rem 0.4rem;
+            padding: 0.95rem 0.75rem 0.35rem;
         }
 
         .nav-link {
             display: flex;
             align-items: center;
-            gap: 0.85rem;
-            padding: 0.7rem 1rem;
+            gap: 0.7rem;
+            padding: 0.55rem 0.85rem;
             color: #475569;
-            font-weight: 600;
-            font-size: 0.9rem;
-            border-radius: 18px;
-            transition: all 0.15s ease;
-            margin-bottom: 4px;
+            font-weight: 500;
+            font-size: 0.875rem;
+            border-radius: 12px;
+            transition: background-color 0.15s ease, color 0.15s ease;
+            margin-bottom: 2px;
 
             i {
-                font-size: 1.1rem;
+                font-size: 1rem;
                 color: #64748b;
                 transition: color 0.15s ease;
             }
 
             &:hover {
                 color: #0f172a;
-                background-color: rgba(0, 0, 0, 0.04);
+                background-color: #f1f5f9;
                 i { color: #0f172a; }
             }
 
             &.active {
                 color: #ffffff !important;
-                background-color: #111827 !important;
-                border-radius: 20px;
-                font-weight: 700;
-                box-shadow: 0 6px 16px rgba(17, 24, 39, 0.2);
+                background-color: #0f172a !important;
+                border-radius: 12px;
+                font-weight: 600;
+                box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
                 i { color: #ffffff !important; }
             }
         }
@@ -293,80 +334,46 @@ p, li {
     }
 }
 
-// 4. Pastel Aesthetic Components (Reference Image 2)
-.card-pastel-mint {
-    background-color: #d4f1eb;
-    color: #0f3830;
-    border-radius: 26px;
-    border: 1px solid rgba(15, 56, 48, 0.06);
-    box-shadow: 0 8px 24px rgba(212, 241, 235, 0.4);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    &:hover {
-        transform: translateY(-2px);
-    }
-}
-
-.card-pastel-pink {
-    background-color: #fedde5;
-    color: #4a1523;
-    border-radius: 26px;
-    border: 1px solid rgba(74, 21, 35, 0.06);
-    box-shadow: 0 8px 24px rgba(254, 221, 229, 0.4);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    &:hover {
-        transform: translateY(-2px);
-    }
-}
-
-.card-pastel-yellow {
-    background-color: #feea9f;
-    color: #523e02;
-    border-radius: 26px;
-    border: 1px solid rgba(82, 62, 2, 0.06);
-    box-shadow: 0 8px 24px rgba(254, 234, 159, 0.4);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    &:hover {
-        transform: translateY(-2px);
-    }
-}
-
-.card-pastel-lavender {
-    background-color: #e4ddff;
-    color: #2b1b54;
-    border-radius: 26px;
-    border: 1px solid rgba(43, 27, 84, 0.06);
-    box-shadow: 0 8px 24px rgba(228, 221, 255, 0.4);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    &:hover {
-        transform: translateY(-2px);
-    }
-}
-
-.card-pastel-blue {
-    background-color: #d8eff8;
-    color: #0c3647;
-    border-radius: 26px;
-    border: 1px solid rgba(12, 54, 71, 0.06);
-    box-shadow: 0 8px 24px rgba(216, 239, 248, 0.4);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    &:hover {
-        transform: translateY(-2px);
-    }
-}
-
-// Frosted White Floating Cards
+// 4. Unified Sleek SaaS Card Surfaces
+.card-pastel-mint,
+.card-pastel-pink,
+.card-pastel-yellow,
+.card-pastel-lavender,
+.card-pastel-blue,
 .card-frosted {
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(25px);
-    border-radius: 26px;
-    border: 1px solid rgba(255, 255, 255, 0.85);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(15, 23, 42, 0.025);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
 
-    &:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 14px 35px rgba(0, 0, 0, 0.05);
-    }
+.card-pastel-mint:hover,
+.card-pastel-pink:hover,
+.card-pastel-yellow:hover,
+.card-pastel-lavender:hover,
+.card-pastel-blue:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.icon-chip {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+
+    &.chip-emerald { background: #ecfdf5; color: #059669; }
+    &.chip-amber   { background: #fffbeb; color: #d97706; }
+    &.chip-indigo  { background: #eef2ff; color: #4f46e5; }
+    &.chip-sky     { background: #f0f9ff; color: #0284c7; }
+    &.chip-rose    { background: #fff1f2; color: #e11d48; }
+    &.chip-slate   { background: #f1f5f9; color: #334155; }
 }
 
 // Circular Arrow Action Button (↗)
@@ -525,8 +532,8 @@ p, li {
 // Clean Cards
 .card {
     border: 1px solid #e2e8f0;
-    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.04);
-    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    border-radius: 16px;
     background-color: #ffffff;
     margin-bottom: 1.25rem;
 
@@ -535,6 +542,8 @@ p, li {
         border-bottom: 1px solid #f1f5f9;
         padding: 1rem 1.25rem;
         font-weight: 600;
+        border-top-left-radius: 16px;
+        border-top-right-radius: 16px;
     }
 
     .card-body {

@@ -19,6 +19,7 @@
     @stack('styles')
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
     <div class="app-container">
         <!-- Floating Rounded Sidebar (Reference Design) -->
         <aside class="app-sidebar" id="appSidebar" aria-label="Workspace Navigation">
@@ -92,76 +93,83 @@
             @endif
 
             <div class="sidebar-menu">
-                <nav class="nav flex-column">
+                <div class="menu-header pt-2">PUBLISH</div>
+                <nav class="nav flex-column" aria-label="Publishing Navigation">
                     <a href="{{ route('dashboard') }}" wire:navigate class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                        <i class="bi bi-grid-fill"></i>
+                        <i class="bi bi-grid-fill" aria-hidden="true"></i>
                         <span>Dashboard</span>
                     </a>
+                    @if(!$isClientViewer)
+                        <a href="{{ route('composer') }}" wire:navigate class="nav-link {{ request()->routeIs('composer') ? 'active' : '' }}">
+                            <i class="bi bi-plus-square-fill" aria-hidden="true"></i>
+                            <span>Create Post</span>
+                        </a>
+                    @endif
                     <a href="{{ route('calendar') }}" wire:navigate class="nav-link {{ request()->routeIs('calendar') ? 'active' : '' }}">
-                        <i class="bi bi-calendar3"></i>
+                        <i class="bi bi-calendar3" aria-hidden="true"></i>
                         <span>Calendar</span>
                     </a>
                     <a href="{{ route('posts.index') }}" wire:navigate class="nav-link {{ request()->routeIs('posts.*') ? 'active' : '' }}">
-                        <i class="bi bi-check2-square"></i>
+                        <i class="bi bi-collection" aria-hidden="true"></i>
                         <span>{{ $isClientViewer ? 'Posts' : 'My Posts' }}</span>
-                    </a>
-                    <a href="{{ route('analytics.index') }}" wire:navigate class="nav-link {{ request()->routeIs('analytics.*') ? 'active' : '' }}">
-                        <i class="bi bi-graph-up"></i>
-                        <span>Analytics</span>
                     </a>
                     @if(!$isClientViewer)
                         <a href="{{ route('media.index') }}" wire:navigate class="nav-link {{ request()->routeIs('media.*') ? 'active' : '' }}">
-                            <i class="bi bi-file-earmark-text"></i>
-                            <span>Media & Docs</span>
+                            <i class="bi bi-images" aria-hidden="true"></i>
+                            <span>Media &amp; Docs</span>
                         </a>
                     @endif
                 </nav>
 
                 @if(!$isClientViewer)
-                    <div class="menu-header">INTEGRATIONS</div>
-                    <nav class="nav flex-column">
+                    <div class="menu-header">CHANNELS &amp; INSIGHTS</div>
+                    <nav class="nav flex-column" aria-label="Channels and Analytics">
                         <a href="{{ route('social-accounts.index') }}" wire:navigate class="nav-link {{ request()->routeIs('social-accounts.*') ? 'active' : '' }}">
-                            <i class="bi bi-share"></i>
+                            <i class="bi bi-share" aria-hidden="true"></i>
                             <span>Social Accounts</span>
                         </a>
+                        <a href="{{ route('analytics.index') }}" wire:navigate class="nav-link {{ request()->routeIs('analytics.*') ? 'active' : '' }}">
+                            <i class="bi bi-graph-up" aria-hidden="true"></i>
+                            <span>Analytics</span>
+                        </a>
                         <a href="{{ route('inbox.index') }}" wire:navigate class="nav-link {{ request()->routeIs('inbox.*') ? 'active' : '' }}">
-                            <i class="bi bi-chat-dots"></i>
+                            <i class="bi bi-chat-dots" aria-hidden="true"></i>
                             <span>Social Inbox</span>
                         </a>
                         <a href="{{ route('reports.index') }}" wire:navigate class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}">
-                            <i class="bi bi-file-earmark-bar-graph"></i>
+                            <i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i>
                             <span>Client Reports</span>
                         </a>
                     </nav>
 
-                    <div class="menu-header">TEAMS & CLIENTS</div>
-                    <nav class="nav flex-column">
+                    <div class="menu-header">WORKSPACE</div>
+                    <nav class="nav flex-column" aria-label="Team and Clients">
                         <a href="{{ route('clients.index') }}" wire:navigate class="nav-link {{ request()->routeIs('clients.*') ? 'active' : '' }}">
-                            <i class="bi bi-buildings"></i>
+                            <i class="bi bi-buildings" aria-hidden="true"></i>
                             <span>Clients</span>
                         </a>
                         <a href="{{ route('approvals.index') }}" wire:navigate class="nav-link {{ request()->routeIs('approvals.*') ? 'active' : '' }}">
-                            <i class="bi bi-check-circle"></i>
+                            <i class="bi bi-check-circle" aria-hidden="true"></i>
                             <span>Approvals</span>
                         </a>
                         <a href="{{ route('team.index') }}" wire:navigate class="nav-link {{ request()->routeIs('team.*') ? 'active' : '' }}">
-                            <i class="bi bi-people"></i>
-                            <span>Team & Roles</span>
+                            <i class="bi bi-people" aria-hidden="true"></i>
+                            <span>Team &amp; Roles</span>
                         </a>
                         <a href="{{ route('automations.index') }}" wire:navigate class="nav-link {{ request()->routeIs('automations.*') ? 'active' : '' }}">
-                            <i class="bi bi-cpu"></i>
+                            <i class="bi bi-cpu" aria-hidden="true"></i>
                             <span>Automations</span>
                         </a>
                     </nav>
 
-                    <div class="menu-header">SETTINGS</div>
-                    <nav class="nav flex-column">
+                    <div class="menu-header">ACCOUNT</div>
+                    <nav class="nav flex-column" aria-label="Account Settings">
                         <a href="{{ route('billing.index') }}" wire:navigate class="nav-link {{ request()->routeIs('billing.*') ? 'active' : '' }}">
-                            <i class="bi bi-credit-card"></i>
-                            <span>Billing & Plans</span>
+                            <i class="bi bi-credit-card" aria-hidden="true"></i>
+                            <span>Billing &amp; Plans</span>
                         </a>
                         <a href="{{ route('settings.index') }}" wire:navigate class="nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}">
-                            <i class="bi bi-gear"></i>
+                            <i class="bi bi-gear" aria-hidden="true"></i>
                             <span>Settings</span>
                         </a>
                     </nav>
@@ -169,9 +177,9 @@
                     @auth
                         @if (auth()->user()->is_super_admin)
                             <div class="menu-header text-danger">SUPER ADMIN</div>
-                            <nav class="nav flex-column">
+                            <nav class="nav flex-column" aria-label="Super Admin">
                                 <a href="{{ route('admin.dashboard') }}" class="nav-link {{ request()->routeIs('admin.*') ? 'active' : '' }} text-danger">
-                                    <i class="bi bi-speedometer2 text-danger"></i>
+                                    <i class="bi bi-speedometer2 text-danger" aria-hidden="true"></i>
                                     <span>Admin Panel</span>
                                 </a>
                             </nav>
@@ -179,13 +187,17 @@
                     @endauth
                 @else
                     <div class="menu-header">CLIENT REVIEW</div>
-                    <nav class="nav flex-column">
+                    <nav class="nav flex-column" aria-label="Client Review">
+                        <a href="{{ route('analytics.index') }}" wire:navigate class="nav-link {{ request()->routeIs('analytics.*') ? 'active' : '' }}">
+                            <i class="bi bi-graph-up" aria-hidden="true"></i>
+                            <span>Analytics</span>
+                        </a>
                         <a href="{{ route('approvals.index') }}" wire:navigate class="nav-link {{ request()->routeIs('approvals.*') ? 'active' : '' }}">
-                            <i class="bi bi-check-circle"></i>
+                            <i class="bi bi-check-circle" aria-hidden="true"></i>
                             <span>Approvals</span>
                         </a>
                         <a href="{{ route('reports.index') }}" wire:navigate class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}">
-                            <i class="bi bi-file-earmark-bar-graph"></i>
+                            <i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i>
                             <span>Reports</span>
                         </a>
                     </nav>
@@ -223,60 +235,76 @@
                 <div class="skeleton-box w-100 h-100" style="background: linear-gradient(90deg, #6366f1, #3b82f6, #ec4899); border-radius: 0;"></div>
             </div>
 
-            <!-- Top Navbar (Reference Design) -->
+            <!-- Top Navbar -->
+            @php
+                $pageHeading = match (true) {
+                    request()->routeIs('composer') => 'Create Post',
+                    request()->routeIs('calendar') => 'Content Calendar',
+                    request()->routeIs('posts.*') => 'Posts Directory',
+                    request()->routeIs('analytics.*') => 'Analytics',
+                    request()->routeIs('media.*') => 'Media & Docs',
+                    request()->routeIs('social-accounts.*') => 'Social Accounts',
+                    request()->routeIs('inbox.*') => 'Social Inbox',
+                    request()->routeIs('reports.*') => 'Client Reports',
+                    request()->routeIs('clients.*') => 'Clients',
+                    request()->routeIs('approvals.*') => 'Approvals',
+                    request()->routeIs('team.*') => 'Team & Roles',
+                    request()->routeIs('automations.*') => 'Automations',
+                    request()->routeIs('billing.*') => 'Billing & Plans',
+                    request()->routeIs('settings.*') => 'Workspace Settings',
+                    request()->routeIs('admin.*') => 'Admin Control Panel',
+                    default => 'Dashboard Overview',
+                };
+            @endphp
             <header class="app-header">
-                <div class="d-flex align-items-center gap-2 min-w-0">
+                <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
                     <button id="mobileSidebarToggle" class="header-circle-btn d-lg-none" type="button" onclick="toggleMobileSidebar()" aria-controls="appSidebar" aria-expanded="false" aria-label="Toggle Navigation">
-                        <i class="bi bi-list fs-5"></i>
+                        <i class="bi bi-list fs-5" aria-hidden="true"></i>
                     </button>
                     <div class="min-w-0">
-                        <h3 class="header-greeting fw-bold text-dark mb-0 d-flex align-items-center gap-2 text-truncate">
-                            <span>Welcome back</span> <span aria-hidden="true">👋</span>
-                        </h3>
+                        <h1 id="main-content" tabindex="-1" class="header-greeting fw-bold text-dark mb-0">
+                            {{ $pageHeading }}
+                        </h1>
+                        <div class="text-muted small d-none d-sm-block text-truncate" style="font-size: 0.78rem;">
+                            {{ session('active_workspace_name', 'Workspace') }}
+                        </div>
                     </div>
                 </div>
 
-                <div class="d-flex align-items-center gap-2 gap-sm-3 flex-shrink-0">
-                    <!-- Search Pill Input -->
-                    <div class="search-pill-box d-none d-lg-flex">
-                        <i class="bi bi-search text-muted small"></i>
-                        <input type="text" placeholder="Search something..." aria-label="Search workspace">
-                    </div>
-
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
                     <!-- Client Link Pill -->
                     @php
                         $currWs = app('current_workspace');
                     @endphp
                     @if ($currWs && !$isClientViewer)
                         <div class="dropdown">
-                            <button class="btn btn-sm btn-light border rounded-pill px-2 px-sm-3 py-1 text-dark d-flex align-items-center gap-1 shadow-xs" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Share Client Connect Link" style="font-size: 0.82rem; font-weight: 500;">
-                                <i class="bi bi-link-45deg text-primary fs-6"></i>
-                                <span class="d-none d-md-inline">Share Client Link</span>
+                            <button class="btn btn-sm btn-white bg-white border rounded-pill px-3 py-1 text-dark d-flex align-items-center gap-1 shadow-xs" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Share Client Connect Link" style="font-size: 0.8rem; font-weight: 600;">
+                                <i class="bi bi-link-45deg text-primary fs-6" aria-hidden="true"></i>
+                                <span class="d-none d-md-inline">Client Link</span>
                             </button>
-                            <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2" style="width: min(280px, calc(100dvw - 1.5rem)); border-radius: 16px;">
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2" style="width: min(290px, calc(100dvw - 1.5rem)); border-radius: 16px;">
                                 <li class="px-2 py-1">
                                     <div class="small fw-bold text-dark">Client Direct Connect</div>
-                                    <div class="text-muted" style="font-size: 0.72rem;">Share this link with your client so they can connect their accounts directly:</div>
+                                    <div class="text-muted" style="font-size: 0.74rem;">Send this link so your client can authorize their social accounts without sharing passwords:</div>
                                 </li>
                                 <li><hr class="dropdown-divider my-1"></li>
                                 <li class="px-2 py-1">
-                                    <input type="text" readonly class="form-control form-control-sm bg-light" value="{{ route('client-connect.show', $currWs->uuid) }}" id="headerClientLinkInput">
+                                    <input type="text" readonly class="form-control form-control-sm bg-light" aria-label="Client Connect Link" value="{{ route('client-connect.show', $currWs->uuid) }}" id="headerClientLinkInput">
                                 </li>
                                 <li class="px-2 pt-1">
-                                    <button type="button" class="btn btn-sm btn-primary w-100 rounded-pill" onclick="navigator.clipboard.writeText(document.getElementById('headerClientLinkInput').value); this.innerText='Link Copied!'; setTimeout(() => this.innerText='Copy URL', 2000);">
+                                    <button type="button" class="btn btn-sm btn-dark w-100 rounded-pill" onclick="navigator.clipboard.writeText(document.getElementById('headerClientLinkInput').value); this.innerText='Link Copied!'; setTimeout(() => this.innerText='Copy URL', 2000);">
                                         Copy URL
                                     </button>
                                 </li>
                             </ul>
                         </div>
                     @endif
-                 
 
-                    <!-- + Create Black Pill Button -->
+                    <!-- + Create Pill Button -->
                     @if (!$isClientViewer)
-                        <a href="{{ route('composer') }}" class="btn-black-pill text-decoration-none">
-                            <i class="bi bi-plus-lg"></i>
-                            <span>Create</span>
+                        <a href="{{ route('composer') }}" wire:navigate class="btn-black-pill text-decoration-none">
+                            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                            <span>Create Post</span>
                         </a>
                     @endif
 
