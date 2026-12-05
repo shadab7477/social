@@ -13,6 +13,7 @@ use App\Services\Social\Pinterest\PinterestOAuthService;
 use App\Services\Social\Pinterest\PinterestPublishingService;
 use App\Services\Social\Registry\SocialProviderManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class PinterestIntegrationTest extends TestCase
@@ -89,5 +90,77 @@ class PinterestIntegrationTest extends TestCase
 
         $this->assertTrue($result->success);
         $this->assertStringContainsString('pinterest.com/pin/', $result->postUrl);
+    }
+
+    public function test_pinterest_sandbox_uses_prod_oauth_token_and_sandbox_board_discovery(): void
+    {
+        config()->set('services.pinterest.sandbox', true);
+        config()->set('services.pinterest.live_oauth', true);
+        config()->set('services.pinterest.live_publishing', true);
+        config()->set('services.pinterest.client_id', 'pin_id');
+        config()->set('services.pinterest.client_secret', 'pin_secret');
+
+        Http::fake([
+            'https://api.pinterest.com/v5/oauth/token' => Http::response([
+                'access_token' => 'sandbox_pin_token',
+                'expires_in' => 2592000,
+                'scope' => 'boards:read boards:write pins:read pins:write',
+            ], 200),
+            'https://api-sandbox.pinterest.com/v5/user_account' => Http::response([
+                'id' => 'sb_user_1',
+                'username' => 'sandboxstudio',
+            ], 200),
+            'https://api-sandbox.pinterest.com/v5/boards*' => Http::response([
+                'items' => [['id' => 'sb_board_99', 'name' => 'Sandbox Board']],
+            ], 200),
+            'https://api-sandbox.pinterest.com/v5/pins' => Http::response([
+                'id' => 'sb_pin_777',
+            ], 201),
+        ]);
+
+        $user = User::factory()->create();
+        $workspace = Workspace::create(['name' => 'Sandbox Studio', 'owner_id' => $user->id]);
+
+        $oauth = app(PinterestOAuthService::class);
+        $tx = OAuthTransaction::create([
+            'workspace_id' => $workspace->id,
+            'user_id' => $user->id,
+            'platform' => SocialPlatform::PINTEREST,
+            'state_token' => 'pin_sb_state',
+            'redirect_url' => 'https://socialhubpost.com/oauth/callback/pinterest',
+            'expires_at' => now()->addMinutes(10),
+        ]);
+
+        $tokenDto = $oauth->handleCallback('sb_code', $tx);
+        $this->assertEquals('sandbox_pin_token', $tokenDto->accessToken);
+
+        $connection = SocialConnection::create([
+            'workspace_id' => $workspace->id,
+            'platform' => SocialPlatform::PINTEREST,
+            'account_id' => 'sb_user_1',
+            'account_name' => 'Sandbox Studio',
+            'access_token' => 'sandbox_pin_token',
+            'scopes' => ['pins:write', 'boards:read'],
+        ]);
+
+        $profile = SocialProfile::create([
+            'workspace_id' => $workspace->id,
+            'connection_id' => $connection->id,
+            'platform' => SocialPlatform::PINTEREST,
+            'profile_id' => 'sb_user_1',
+            'name' => 'Sandbox Studio (Pinterest)',
+            'capabilities' => ['supports_images' => true, 'requires_board' => true],
+            // Stale production board ID should be ignored when PINTEREST_SANDBOX=true
+            'metadata' => ['boards' => [['id' => 'stale_prod_board', 'name' => 'Prod Board']]],
+        ]);
+
+        $result = app(PinterestPublishingService::class)->publish($profile, new PublishingPayloadDTO(
+            caption: 'Sandbox pin test',
+            mediaUrls: ['https://socialhubpost.com/sample.jpg'],
+            platformSettings: ['title' => 'Sandbox Pin']
+        ));
+
+        $this->assertTrue($result->success);
+        $this->assertEquals('sb_pin_777', $result->providerPostId);
     }
 }

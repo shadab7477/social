@@ -1,20 +1,13 @@
 <div class="posts-directory-wrapper">
-    <!-- Header & Action Row -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <!-- Subtitle & Calendar Quick Link -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div>
-            <h4 class="fw-bold mb-1 text-dark" style="letter-spacing: -0.02em;">
-                <i class="bi bi-collection me-2 text-dark"></i> Posts Directory
-            </h4>
+            <h2 class="h6 fw-bold mb-0 text-dark">Posts Directory</h2>
             <p class="text-muted small mb-0">Manage scheduled posts, inspect delivery status across platforms, and retry failed publications.</p>
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('calendar') }}" class="btn btn-sm btn-white bg-white border rounded-pill px-3 py-2 text-dark shadow-xs" style="font-size: 0.82rem; font-weight: 600;">
-                <i class="bi bi-calendar3 me-1"></i> Calendar View
-            </a>
-            <a href="{{ route('composer') }}" class="btn-black-pill text-decoration-none">
-                <i class="bi bi-plus-lg"></i> <span>Create Post</span>
-            </a>
-        </div>
+        <a href="{{ route('calendar') }}" wire:navigate class="btn btn-sm btn-white bg-white border rounded-pill px-3 py-1 text-dark fw-semibold" style="font-size: 0.8rem;">
+            <i class="bi bi-calendar3 me-1" aria-hidden="true"></i> Calendar View
+        </a>
     </div>
 
     <!-- Flash message -->

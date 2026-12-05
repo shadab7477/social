@@ -15,9 +15,14 @@ use Illuminate\Support\Facades\Log;
 class PinterestOAuthService implements OAuthProviderInterface, ProfileDiscoveryInterface
 {
     protected string $authUrl = 'https://www.pinterest.com/oauth/';
+    protected string $oauthApiBase = 'https://api.pinterest.com/v5';
 
     protected function apiBase(): string
     {
+        if (filter_var(config('services.pinterest.sandbox', false), FILTER_VALIDATE_BOOLEAN)) {
+            return 'https://api-sandbox.pinterest.com/v5';
+        }
+
         return rtrim(config('services.pinterest.api_base', env('PINTEREST_API_BASE', 'https://api.pinterest.com/v5')), '/');
     }
 
@@ -70,7 +75,7 @@ class PinterestOAuthService implements OAuthProviderInterface, ProfileDiscoveryI
 
         $response = Http::withBasicAuth($clientId, $clientSecret)
             ->asForm()
-            ->post($this->apiBase() . '/oauth/token', [
+            ->post($this->oauthApiBase . '/oauth/token', [
                 'grant_type' => 'authorization_code',
                 'code' => $code,
                 'redirect_uri' => $redirectUri,
@@ -115,7 +120,7 @@ class PinterestOAuthService implements OAuthProviderInterface, ProfileDiscoveryI
 
         $response = Http::withBasicAuth($clientId, $clientSecret)
             ->asForm()
-            ->post($this->apiBase() . '/oauth/token', [
+            ->post($this->oauthApiBase . '/oauth/token', [
                 'grant_type' => 'refresh_token',
                 'refresh_token' => $refreshToken,
             ]);

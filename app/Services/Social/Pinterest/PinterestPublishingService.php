@@ -16,8 +16,22 @@ use Illuminate\Support\Str;
 
 class PinterestPublishingService implements SocialProviderInterface, PublishingProviderInterface
 {
+    protected function isSandbox(): bool
+    {
+        if (filter_var(config('services.pinterest.sandbox', false), FILTER_VALIDATE_BOOLEAN)) {
+            return true;
+        }
+
+        $configuredBase = (string) config('services.pinterest.api_base', env('PINTEREST_API_BASE', ''));
+        return str_contains($configuredBase, 'api-sandbox.pinterest.com');
+    }
+
     protected function apiBase(): string
     {
+        if (filter_var(config('services.pinterest.sandbox', false), FILTER_VALIDATE_BOOLEAN)) {
+            return 'https://api-sandbox.pinterest.com/v5';
+        }
+
         return rtrim(config('services.pinterest.api_base', env('PINTEREST_API_BASE', 'https://api.pinterest.com/v5')), '/');
     }
 
@@ -65,8 +79,10 @@ class PinterestPublishingService implements SocialProviderInterface, PublishingP
         }
 
         try {
-            $boardId = $payload->platformSettings['board_id']
-                ?? ($profile->metadata['boards'][0]['id'] ?? null);
+            $explicitBoardId = $payload->platformSettings['board_id'] ?? null;
+            $cachedBoardId = $profile->metadata['boards'][0]['id'] ?? null;
+            // Cached production board IDs do not resolve in Sandbox, so discover/create on Sandbox cleanly
+            $boardId = $explicitBoardId ?: ($this->isSandbox() ? null : $cachedBoardId);
 
             if (empty($boardId)) {
                 $boardsRes = Http::withToken($accessToken)->get($this->apiBase() . '/boards', ['page_size' => 10]);
@@ -75,7 +91,7 @@ class PinterestPublishingService implements SocialProviderInterface, PublishingP
                 }
             }
 
-            // Create a default board if user has zero boards
+            // Create a default board if account/sandbox has zero boards
             if (empty($boardId)) {
                 $newBoardName = trim($payload->platformSettings['board_name'] ?? '') ?: 'SocialHubPost Pins';
                 $createBoardRes = Http::withToken($accessToken)->post($this->apiBase() . '/boards', [
@@ -139,6 +155,9 @@ class PinterestPublishingService implements SocialProviderInterface, PublishingP
             }
 
             $err = $res->json('message') ?? $res->body();
+            if ($res->status() === 403 && stripos((string) $err, 'Trial access') !== false) {
+                $err .= ' (Set PINTEREST_SANDBOX=true in .env for Sandbox testing, or request Standard Access in Pinterest Developer Portal for live public Pins.)';
+            }
             return PublishingResultDTO::failed("Pinterest API Error ({$res->status()}): {$err}", (string) $res->status(), $res->status() >= 500);
 
         } catch (Exception $e) {
