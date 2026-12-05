@@ -191,4 +191,73 @@ class AnalyticsDashboardTest extends TestCase
 
         Queue::assertPushed(SyncProfileAnalyticsJob::class, 2);
     }
+
+    public function test_historical_youtube_and_pinterest_sync_imports_old_posts_and_renders_analytics(): void
+    {
+        $ytConn = SocialConnection::create([
+            'workspace_id' => $this->workspace->id,
+            'platform' => SocialPlatform::YOUTUBE,
+            'account_id' => 'yt_ch_1',
+            'account_name' => 'Apex YT',
+            'access_token' => 'yt_token',
+            'scopes' => ['https://www.googleapis.com/auth/youtube.readonly'],
+            'token_expires_at' => now()->addHour(),
+            'status' => ConnectionStatus::CONNECTED,
+        ]);
+
+        $ytProfile = SocialProfile::create([
+            'workspace_id' => $this->workspace->id,
+            'connection_id' => $ytConn->id,
+            'client_id' => $this->client->id,
+            'platform' => SocialPlatform::YOUTUBE,
+            'profile_id' => 'yt_ch_1',
+            'name' => 'Apex YouTube',
+            'capabilities' => ['supports_analytics' => true],
+            'publishing_enabled' => true,
+            'is_active' => true,
+        ]);
+
+        Http::fake([
+            'https://www.googleapis.com/youtube/v3/channels*' => Http::response([
+                'items' => [[
+                    'statistics' => ['viewCount' => '12500', 'subscriberCount' => '940', 'videoCount' => '8', 'commentCount' => '45'],
+                    'contentDetails' => ['relatedPlaylists' => ['uploads' => 'UU_123']],
+                ]],
+            ], 200),
+            'https://youtubeanalytics.googleapis.com/v2/reports*' => Http::response(['error' => ['code' => 403]], 403),
+            'https://www.googleapis.com/youtube/v3/playlistItems*' => Http::response([
+                'items' => [['contentDetails' => ['videoId' => 'vid_old_99']]],
+            ], 200),
+            'https://www.googleapis.com/youtube/v3/videos*' => Http::response([
+                'items' => [[
+                    'id' => 'vid_old_99',
+                    'snippet' => [
+                        'title' => 'Historical Product Launch Video',
+                        'publishedAt' => now()->subMonths(4)->toIso8601String(),
+                        'thumbnails' => ['medium' => ['url' => 'https://img.youtube.com/vi/vid_old_99/mqdefault.jpg']],
+                    ],
+                    'statistics' => ['viewCount' => '5400', 'likeCount' => '320', 'commentCount' => '28'],
+                ]],
+            ], 200),
+        ]);
+
+        $job = new SyncProfileAnalyticsJob($ytProfile->id);
+        $job->handle(app(SocialProviderManager::class));
+
+        $this->assertDatabaseHas('post_variants', [
+            'social_profile_id' => $ytProfile->id,
+            'external_post_id' => 'vid_old_99',
+            'status' => PostStatus::PUBLISHED->value,
+        ]);
+
+        // Switching to "All Time (Historical)" displays the 4-month-old YouTube video & metrics
+        Livewire::test(AnalyticsDashboard::class)
+            ->call('selectProfile', $ytProfile->id)
+            ->call('setDateRange', 'all')
+            ->assertSee('Historical Product Launch Video')
+            ->assertSee('5,400')
+            ->assertSee('940')
+            ->call('setViewMode', 'by_label')
+            ->assertSee('Apex YouTube');
+    }
 }

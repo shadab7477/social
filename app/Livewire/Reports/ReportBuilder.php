@@ -5,9 +5,11 @@ namespace App\Livewire\Reports;
 use App\Enums\ReportFormat;
 use App\Enums\ReportFrequency;
 use App\Enums\ReportStatus;
+use App\Jobs\Analytics\SyncProfileAnalyticsJob;
 use App\Models\Client;
 use App\Models\Report;
 use App\Models\ReportConfig;
+use App\Models\SocialProfile;
 use App\Services\Reports\ReportBuilderService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -32,7 +34,8 @@ class ReportBuilder extends Component
     public string $reportTitle = '';
     public ?int $modalClientId = null;
     public string $modalFormat = 'pdf'; // 'pdf' or 'csv'
-    public string $datePreset = '30d'; // '7d', '30d', '90d', 'custom'
+    public string $datePreset = '30d'; // '7d', '30d', '90d', 'all', 'custom'
+    public bool $syncBeforeGenerate = true;
     public string $customDateFrom = '';
     public string $customDateTo = '';
     public string $agencyName = '';
@@ -80,6 +83,28 @@ class ReportBuilder extends Component
         $this->showScheduleModal = false;
     }
 
+    public function syncHistoricalData(): void
+    {
+        $profiles = SocialProfile::where('is_active', true)->get();
+        $synced = 0;
+
+        foreach ($profiles as $profile) {
+            try {
+                if (app()->environment('testing')) {
+                    SyncProfileAnalyticsJob::dispatch($profile->id, now()->subDays(90)->toDateString(), now()->toDateString());
+                } else {
+                    SyncProfileAnalyticsJob::dispatchSync($profile->id, now()->subDays(90)->toDateString(), now()->toDateString());
+                }
+                $synced++;
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("Report pre-sync failed for profile {$profile->id}: " . $e->getMessage());
+            }
+        }
+
+        $this->feedbackMessage = "Synced live & historical metrics for {$synced} active social profile(s)!";
+        $this->feedbackType = 'success';
+    }
+
     /**
      * Generate report synchronously via ReportBuilderService.
      */
@@ -95,6 +120,7 @@ class ReportBuilder extends Component
         [$dateFrom, $dateTo] = match ($this->datePreset) {
             '7d' => [now()->subDays(7)->startOfDay(), now()->endOfDay()],
             '90d' => [now()->subDays(90)->startOfDay(), now()->endOfDay()],
+            'all' => [now()->subYears(5)->startOfDay(), now()->endOfDay()],
             'custom' => [
                 Carbon::parse($this->customDateFrom)->startOfDay(),
                 Carbon::parse($this->customDateTo)->endOfDay(),
@@ -110,6 +136,21 @@ class ReportBuilder extends Component
         ];
 
         $clientId = !empty($this->modalClientId) ? (int)$this->modalClientId : null;
+
+        // Optionally refresh historical + live snapshots before compiling report in non-test environments
+        if ($this->syncBeforeGenerate && !app()->environment('testing')) {
+            $profiles = SocialProfile::where('is_active', true)
+                ->when($clientId, fn ($q) => $q->where('client_id', $clientId))
+                ->get();
+
+            foreach ($profiles as $profile) {
+                try {
+                    SyncProfileAnalyticsJob::dispatchSync($profile->id, now()->subDays(90)->toDateString(), now()->toDateString());
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning("Report auto-sync skipped for profile {$profile->id}: " . $e->getMessage());
+                }
+            }
+        }
 
         try {
             $report = $reportService->createReport(

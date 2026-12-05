@@ -284,21 +284,21 @@
 
                 <div wire:click="setViewMode('by_label')" class="recur-menu-item flex-shrink-0 {{ $viewMode === 'by_label' ? 'active' : '' }}">
                     <div class="recur-menu-icon" style="background: #eff6ff; color: #2563eb;">
-                        <i class="bi bi-tag-fill"></i>
+                        <i class="bi bi-bar-chart-line-fill"></i>
                     </div>
                     <div>
-                        <div class="small fw-bold text-nowrap">By Label</div>
-                        <div class="text-muted text-nowrap d-none d-lg-block" style="font-size: 0.74rem;">Compare across campaigns</div>
+                        <div class="small fw-bold text-nowrap">By Channel</div>
+                        <div class="text-muted text-nowrap d-none d-lg-block" style="font-size: 0.72rem;">Compare all profiles</div>
                     </div>
                 </div>
 
                 <div wire:click="setViewMode('custom_reports')" class="recur-menu-item flex-shrink-0 {{ $viewMode === 'custom_reports' ? 'active' : '' }}">
                     <div class="recur-menu-icon" style="background: #eff6ff; color: #2563eb;">
-                        <i class="bi bi-sliders"></i>
+                        <i class="bi bi-file-earmark-bar-graph"></i>
                     </div>
                     <div>
                         <div class="small fw-bold text-nowrap">Custom Reports</div>
-                        <div class="text-muted text-nowrap d-none d-lg-block" style="font-size: 0.74rem;">Build your own report</div>
+                        <div class="text-muted text-nowrap d-none d-lg-block" style="font-size: 0.72rem;">PDF &amp; CSV exports</div>
                     </div>
                 </div>
             </div>
@@ -364,320 +364,383 @@
         <!-- ============================================== -->
         <!-- RIGHT COLUMN: MAIN REPORTS & ANALYTICS PANE    -->
         <!-- ============================================== -->
-        <main class="recur-content-col">
-            <!-- Header bar with Title and Organic selector -->
+        <section class="recur-content-col" aria-label="Analytics Details">
+            <!-- Header bar -->
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div class="d-flex align-items-center gap-2 min-w-0">
-                    <span class="fs-4 text-primary"><i class="bi bi-file-earmark-bar-graph-fill"></i></span>
-                    <h4 class="fw-bold mb-0 text-dark">Analytics &amp; Reports</h4>
+                    <h2 class="h6 fw-bold mb-0 text-dark">Analytics Overview</h2>
+                    @if($lastSyncLog)
+                        <span class="badge {{ $lastSyncLog->status === 'success' ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning' }} rounded-pill fw-medium" style="font-size: 0.72rem;">
+                            Last synced {{ $lastSyncLog->synced_at?->diffForHumans() ?? 'recently' }} ({{ $lastSyncLog->records_ingested }} metrics)
+                        </span>
+                    @else
+                        <span class="badge bg-light text-muted border rounded-pill fw-medium" style="font-size: 0.72rem;">
+                            Not synced yet
+                        </span>
+                    @endif
                 </div>
-                <div class="dropdown">
-                    <button class="btn btn-sm btn-recur-pill dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <span class="pulse-live me-1"></span> Organic
+                <div class="d-flex align-items-center gap-2">
+                    <button wire:click="openAiInsights" class="btn btn-sm btn-recur-pill" type="button">
+                        <i class="bi bi-stars text-warning" aria-hidden="true"></i> AI Summary
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2 rounded-4">
-                        <li><a class="dropdown-item small py-2 rounded active" href="#">Organic Traffic</a></li>
-                        <li><a class="dropdown-item small py-2 rounded" href="#">Paid Advertising</a></li>
-                        <li><a class="dropdown-item small py-2 rounded" href="#">Combined Reach</a></li>
-                    </ul>
                 </div>
             </div>
 
             <!-- Dynamic Content (Hidden during loading) -->
-            <div wire:loading.remove wire:target="selectProfile, setViewMode, dateRange, trafficType, profileSearch" class="d-flex flex-column gap-4">
-                <!-- Profile Banner Card (Matching Screenshot exactly) -->
+            <div wire:loading.remove wire:target="selectProfile, setViewMode, setDateRange, syncNow, profileSearch" class="d-flex flex-column gap-3">
+                <!-- Profile Banner Card -->
                 <div class="recur-banner-card">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="profile-avatar-box" style="width: 48px; height: 48px;">
+                <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
+                    <div class="profile-avatar-box" style="width: 42px; height: 42px;">
                         @if($selectedProfile && $selectedProfile->avatar_url)
-                            <img src="{{ $selectedProfile->avatar_url }}" class="profile-avatar-img" style="width: 48px; height: 48px; border-radius: 12px;" alt="">
+                            <img src="{{ $selectedProfile->avatar_url }}" class="profile-avatar-img" style="width: 42px; height: 42px; border-radius: 10px;" alt="">
                         @else
-                            <div class="profile-avatar-img" style="width: 48px; height: 48px; border-radius: 12px; background: #fedde5; color: #be185d; font-size: 1.1rem;">
+                            <div class="profile-avatar-img" style="width: 42px; height: 42px; border-radius: 10px; background: #eef2ff; color: #4338ca; font-size: 1rem;">
                                 {{ strtoupper(substr($selectedProfile->name ?? 'A', 0, 1)) }}
                             </div>
                         @endif
-                        <span class="profile-platform-badge" style="width: 20px; height: 20px; font-size: 0.75rem; background: #1877f2;">
-                            <i class="bi {{ $selectedProfile?->platform?->icon() ?? 'bi-share' }}"></i>
+                        <span class="profile-platform-badge" style="width: 18px; height: 18px; font-size: 0.68rem; background: #0f172a;">
+                            <i class="bi {{ $selectedProfile?->platform?->icon() ?? 'bi-share' }}" aria-hidden="true"></i>
                         </span>
                     </div>
 
-                    <div>
-                        <h5 class="fw-bold text-dark mb-1">{{ $selectedProfile->name ?? 'All Social Profiles Combined' }}</h5>
-                        <div class="d-flex align-items-center gap-1 text-primary small fw-semibold">
-                            <i class="bi bi-check-circle-fill" style="font-size: 0.8rem;"></i>
-                            <span>{{ $selectedProfile?->platform?->label() ?? 'Multi-Channel' }}</span>
+                    <div class="min-w-0">
+                        <h3 class="h6 fw-bold text-dark mb-0 text-truncate">{{ $selectedProfile?->name ?? 'All Connected Profiles' }}</h3>
+                        <div class="d-flex align-items-center gap-1 text-muted small" style="font-size: 0.75rem;">
+                            <span>{{ $selectedProfile?->platform?->label() ?? 'Workspace Overview' }}</span>
+                            <span>&bull;</span>
+                            <span>{{ $prevDateLabel }}</span>
                         </div>
                     </div>
                 </div>
 
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <!-- Date Range Dropdown with comparison label -->
+                    <!-- Date Range Dropdown -->
                     <div class="dropdown">
-                        <button class="btn btn-recur-pill dropdown-toggle d-flex flex-wrap align-items-center gap-1 gap-sm-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.78rem; padding: 0.45rem 0.85rem;">
-                            <i class="bi bi-calendar3 text-muted"></i>
+                        <button class="btn btn-recur-pill dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.76rem; padding: 0.38rem 0.8rem;">
+                            <i class="bi bi-calendar3 text-muted" aria-hidden="true"></i>
                             <span class="fw-semibold">{{ $dateLabel }}</span>
-                            <span class="text-muted d-none d-sm-inline" style="font-size: 0.72rem;">vs {{ $prevDateLabel }}</span>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3">
-                            <li><button class="dropdown-item @if($dateRange === '7d') active fw-bold @endif" wire:click="setDateRange('7d')"><i class="bi bi-clock me-2"></i>Last 7 Days</button></li>
-                            <li><button class="dropdown-item @if($dateRange === '14d') active fw-bold @endif" wire:click="setDateRange('14d')"><i class="bi bi-clock me-2"></i>Last 14 Days</button></li>
-                            <li><button class="dropdown-item @if($dateRange === '30d') active fw-bold @endif" wire:click="setDateRange('30d')"><i class="bi bi-clock me-2"></i>Last 30 Days</button></li>
-                            <li><button class="dropdown-item @if($dateRange === '90d') active fw-bold @endif" wire:click="setDateRange('90d')"><i class="bi bi-clock me-2"></i>Last 90 Days</button></li>
+                            <li><button type="button" class="dropdown-item @if($dateRange === '7d') active fw-bold @endif" wire:click="setDateRange('7d')">Last 7 Days</button></li>
+                            <li><button type="button" class="dropdown-item @if($dateRange === '14d') active fw-bold @endif" wire:click="setDateRange('14d')">Last 14 Days</button></li>
+                            <li><button type="button" class="dropdown-item @if($dateRange === '30d') active fw-bold @endif" wire:click="setDateRange('30d')">Last 30 Days</button></li>
+                            <li><button type="button" class="dropdown-item @if($dateRange === '90d') active fw-bold @endif" wire:click="setDateRange('90d')">Last 90 Days</button></li>
+                            <li><hr class="dropdown-divider my-1"></li>
+                            <li><button type="button" class="dropdown-item @if($dateRange === 'all') active fw-bold @endif" wire:click="setDateRange('all')"><i class="bi bi-clock-history me-1"></i>All Time (Historical)</button></li>
                         </ul>
                     </div>
 
-                    <!-- Sync Live Data Button -->
-                    <button wire:click="syncNow" wire:loading.attr="disabled" class="btn btn-recur-pill d-flex align-items-center gap-1" title="Fetch live metrics from platform API">
+                    <!-- Sync Live & Old Data Button -->
+                    <button wire:click="syncNow" wire:loading.attr="disabled" class="btn btn-recur-pill d-flex align-items-center gap-1" style="font-size: 0.76rem; padding: 0.38rem 0.85rem;" title="Fetch live stats and historical posts">
                         <span wire:loading.remove wire:target="syncNow" class="d-flex align-items-center gap-1">
-                            <i class="bi bi-arrow-repeat"></i>
-                            <span class="d-none d-sm-inline">Sync</span>
+                            <i class="bi bi-arrow-repeat text-primary" aria-hidden="true"></i>
+                            <span>Sync Data</span>
                         </span>
                         <span wire:loading wire:target="syncNow" class="d-flex align-items-center gap-1">
-                            <span class="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true" style="width: 14px; height: 14px;"></span>
+                            <span class="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true" style="width: 13px; height: 13px;"></span>
                             <span>Syncing...</span>
                         </span>
                     </button>
 
                     <!-- Share / Export Button -->
-                    <button wire:click="openShareModal" class="btn btn-recur-primary d-flex align-items-center gap-1" aria-label="Share or download report">
-                        <i class="bi bi-share-fill"></i>
+                    <button wire:click="openShareModal" class="btn btn-recur-primary d-flex align-items-center gap-1" style="font-size: 0.76rem; padding: 0.38rem 0.9rem;" aria-label="Export or share report">
+                        <i class="bi bi-download" aria-hidden="true"></i>
+                        <span class="d-none d-sm-inline">Export</span>
                     </button>
                 </div>
             </div>
 
-                        <!-- SECTION 1: Profile Overview -->
+            @if($viewMode === 'by_label')
+                <!-- BY CHANNEL / CLIENT COMPARISON VIEW -->
+                <div class="recur-metric-box">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
                         <div>
-                            <div class="mb-3">
-                                <h6 class="fw-bold text-dark mb-0">{{ $platformLabels['overviewHeading'] ?? 'Profile Overview' }}</h6>
-                                <small class="text-muted">{{ $platformLabels['overviewSubheading'] ?? 'Live stats for your social profiles.' }}</small>
-                            </div>
-
-                            <div class="row g-3">
-                                <!-- Total Fans / Subscribers -->
-                                <div class="col-6 col-md-6 col-lg-4">
-                                    <div class="recur-metric-box">
-                                        <div class="metric-icon-pill">
-                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-1" style="background: #fdf2f8; color: #ec4899; width: 26px; height: 26px;">
-                                                <i class="bi {{ $platformLabels['fansIcon'] ?? 'bi-person' }}"></i>
-                                            </span>
-                                            <span>{{ $platformLabels['fansTitle'] ?? 'Total Fans' }}</span>
-                                        </div>
-                                        <div class="metric-big-num">{{ number_format($metrics['totalFans']) }}</div>
-                                    </div>
-                                </div>
-
-                                <!-- Talking About This / Channel Views -->
-                                <div class="col-6 col-md-6 col-lg-4">
-                                    <div class="recur-metric-box">
-                                        <div class="metric-icon-pill">
-                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-1" style="background: #ecfeff; color: #06b6d4; width: 26px; height: 26px;">
-                                                <i class="bi {{ $platformLabels['talkingIcon'] ?? 'bi-chat-left-text' }}"></i>
-                                            </span>
-                                            <span>{{ $platformLabels['talkingTitle'] ?? 'Talking About This' }}</span>
-                                        </div>
-                                        <div class="metric-big-num">{{ number_format($metrics['talkingAboutThis']) }}</div>
-                                    </div>
-                                </div>
-                            </div>
+                            <h3 class="h6 fw-bold text-dark mb-0">Channel &amp; Client Comparison</h3>
+                            <small class="text-muted">Compare metrics across every connected social account for {{ $dateLabel }}.</small>
                         </div>
-
-                        <!-- SECTION 2: Performance Snapshot -->
+                    </div>
+                    <div class="table-wrapper table-responsive" tabindex="0" role="region" aria-label="Channel comparison metrics">
+                        <table class="table table-hover align-middle mb-0 table-stack-mobile">
+                            <thead class="small text-muted text-uppercase">
+                                <tr>
+                                    <th scope="col">Channel</th>
+                                    <th scope="col">Client</th>
+                                    <th scope="col" class="text-end">Audience</th>
+                                    <th scope="col" class="text-end">Impressions</th>
+                                    <th scope="col" class="text-end">Reach</th>
+                                    <th scope="col" class="text-end">Engagements</th>
+                                    <th scope="col" class="text-end">Posts</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($platformBreakdown as $row)
+                                    <tr>
+                                        <td class="td-primary-stack" data-label="Channel">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <i class="bi {{ $row['icon'] }} text-primary" aria-hidden="true"></i>
+                                                <div>
+                                                    <div class="fw-semibold text-dark small">{{ $row['name'] }}</div>
+                                                    <div class="text-muted" style="font-size: 0.72rem;">{{ $row['platform'] }}</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td data-label="Client"><span class="badge bg-light text-dark border">{{ $row['client'] }}</span></td>
+                                        <td data-label="Audience" class="text-end fw-semibold">{{ number_format($row['followers']) }}</td>
+                                        <td data-label="Impressions" class="text-end fw-semibold">{{ number_format($row['impressions']) }}</td>
+                                        <td data-label="Reach" class="text-end">{{ number_format($row['reach']) }}</td>
+                                        <td data-label="Engagements" class="text-end">{{ number_format($row['engagement']) }}</td>
+                                        <td data-label="Posts" class="text-end">{{ number_format($row['posts']) }}</td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="7" class="text-center py-4 text-muted small">No active profiles found.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @elseif($viewMode === 'custom_reports')
+                <!-- CUSTOM REPORTS SHORTCUT VIEW -->
+                <div class="recur-metric-box">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                         <div>
-                            <div class="mb-3">
-                                <h6 class="fw-bold text-dark mb-0">Performance Snapshot</h6>
-                                <small class="text-muted">A quick look at your key metrics compared to the previous period, showing what's improving and what's slipping.</small>
-                            </div>
+                            <h3 class="h6 fw-bold text-dark mb-0">Quick Export &amp; Client Reports</h3>
+                            <small class="text-muted">Download instant PDF/CSV summaries for {{ $dateLabel }} or open full Reports Builder.</small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button wire:click="exportReport('pdf')" class="btn btn-sm btn-dark rounded-pill px-3">Export PDF</button>
+                            <button wire:click="exportReport('csv')" class="btn btn-sm btn-outline-dark rounded-pill px-3">Export CSV</button>
+                            <a href="{{ route('reports.index') }}" wire:navigate class="btn btn-sm btn-light border rounded-pill px-3">All Reports &rarr;</a>
+                        </div>
+                    </div>
 
-                            <div class="row g-3">
-                                <!-- 1. Total Follows / New Subs -->
-                                <div class="col-6 col-xl-3 col-lg-4 col-md-6">
-                                    <div class="recur-metric-box">
-                                        <div class="metric-icon-pill">
-                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-1" style="background: #f5f3ff; color: #8b5cf6; width: 26px; height: 26px;">
-                                                <i class="bi bi-person-check"></i>
-                                            </span>
-                                            <span>{{ $platformLabels['followsTitle'] ?? 'Total Follows' }}</span>
-                                        </div>
-                                        <div class="metric-big-num">{{ number_format($metrics['totalFollows']) }}</div>
-                                        <span class="delta-tag neutral">
-                                            <i class="bi bi-arrow-up-short"></i> 0.00%
-                                        </span>
+                    <div class="list-group list-group-flush">
+                        @forelse($recentReports as $rep)
+                            <div class="list-group-item px-0 d-flex align-items-center justify-content-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="fw-semibold text-dark small text-truncate">{{ $rep->title }}</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">
+                                        {{ strtoupper($rep->format->value) }} &bull; {{ $rep->date_from->format('M d') }} – {{ $rep->date_to->format('M d, Y') }}
                                     </div>
                                 </div>
+                                <a href="{{ route('reports.download', $rep->id) }}" class="btn btn-xs btn-outline-primary rounded-pill px-3">Download</a>
+                            </div>
+                        @empty
+                            <p class="text-muted small mb-0">No reports generated yet. Use Export PDF or CSV above to generate one now.</p>
+                        @endforelse
+                    </div>
+                </div>
+            @else
+                <!-- SECTION 1: KPI Metric Grid (Real Synced Numbers) -->
+                <div class="row g-2 g-sm-3">
+                    <div class="col-6 col-xl-4 col-md-4">
+                        <div class="recur-metric-box">
+                            <div class="metric-icon-pill">
+                                <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-1" style="background: #fdf2f8; color: #ec4899; width: 24px; height: 24px;">
+                                    <i class="bi {{ $platformLabels['fansIcon'] ?? 'bi-person' }}" aria-hidden="true"></i>
+                                </span>
+                                <span>{{ $platformLabels['fansTitle'] ?? 'Total Audience' }}</span>
+                            </div>
+                            <div class="metric-big-num">{{ number_format($metrics['totalFans']) }}</div>
+                            <span class="delta-tag neutral">Synced account total</span>
+                        </div>
+                    </div>
 
-                                <!-- 2. Total Views / Video Views / Impressions -->
-                                <div class="col-6 col-xl-3 col-lg-4 col-md-6">
-                                    <div class="recur-metric-box">
-                                        <div class="metric-icon-pill">
-                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-1" style="background: #ecfeff; color: #06b6d4; width: 26px; height: 26px;">
-                                                <i class="bi bi-eye"></i>
-                                            </span>
-                                            <span>{{ $platformLabels['viewsTitle'] ?? 'Total Impressions' }}</span>
-                                        </div>
+                    <div class="col-6 col-xl-4 col-md-4">
+                        <div class="recur-metric-box">
+                            <div class="metric-icon-pill">
+                                <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-1" style="background: #ecfeff; color: #06b6d4; width: 24px; height: 24px;">
+                                    <i class="bi bi-eye" aria-hidden="true"></i>
+                                </span>
+                                <span>{{ $platformLabels['viewsTitle'] ?? 'Total Impressions' }}</span>
+                            </div>
                             <div class="metric-big-num">{{ number_format($metrics['totalViews']) }}</div>
-                            <span class="delta-tag">
-                                <i class="bi bi-arrow-up-short"></i> {{ $metrics['viewsDelta'] }}
+                            <span class="delta-tag {{ $metrics['viewsIsPositive'] ? '' : 'text-danger' }}">
+                                {{ $metrics['viewsDelta'] }} vs prev period
                             </span>
                         </div>
                     </div>
 
-                    <!-- 3. Engagement -->
-                    <div class="col-6 col-xl-3 col-lg-4 col-md-6">
+                    <div class="col-6 col-xl-4 col-md-4">
                         <div class="recur-metric-box">
                             <div class="metric-icon-pill">
-                                <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-1" style="background: #ecfdf5; color: #10b981; width: 26px; height: 26px;">
-                                    <i class="bi bi-heart"></i>
+                                <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-1" style="background: #f0f9ff; color: #0284c7; width: 24px; height: 24px;">
+                                    <i class="bi bi-display" aria-hidden="true"></i>
+                                </span>
+                                <span>{{ $platformLabels['reachTitle'] ?? 'Reach' }}</span>
+                            </div>
+                            <div class="metric-big-num">{{ number_format($metrics['pageViews']) }}</div>
+                            <span class="delta-tag {{ $metrics['pageViewsIsPositive'] ? '' : 'text-danger' }}">
+                                {{ $metrics['pageViewsDelta'] }} vs prev period
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="col-6 col-xl-4 col-md-4">
+                        <div class="recur-metric-box">
+                            <div class="metric-icon-pill">
+                                <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-1" style="background: #ecfdf5; color: #10b981; width: 24px; height: 24px;">
+                                    <i class="bi bi-heart" aria-hidden="true"></i>
                                 </span>
                                 <span>{{ $platformLabels['engagementTitle'] ?? 'Engagement' }}</span>
                             </div>
                             <div class="metric-big-num">{{ number_format($metrics['engagement']) }}</div>
-                            <span class="delta-tag neutral">
-                                <i class="bi bi-arrow-up-short"></i> Rate: {{ $metrics['engagementRate'] }}%
-                            </span>
+                            <span class="delta-tag neutral">Rate: {{ $metrics['engagementRate'] }}%</span>
                         </div>
                     </div>
 
-                    <!-- 4. Content Interactions / Comments -->
-                    <div class="col-6 col-xl-3 col-lg-4 col-md-6">
+                    <div class="col-6 col-xl-4 col-md-4">
                         <div class="recur-metric-box">
                             <div class="metric-icon-pill">
-                                <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-1" style="background: #fffbeb; color: #f59e0b; width: 26px; height: 26px;">
-                                    <i class="bi bi-hand-thumbs-up"></i>
+                                <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-1" style="background: #fffbeb; color: #f59e0b; width: 24px; height: 24px;">
+                                    <i class="bi bi-hand-thumbs-up" aria-hidden="true"></i>
                                 </span>
                                 <span>{{ $platformLabels['interactionsTitle'] ?? 'Content Interactions' }}</span>
                             </div>
                             <div class="metric-big-num">{{ number_format($metrics['contentInteractions']) }}</div>
-                            <span class="delta-tag neutral">
-                                <i class="bi bi-arrow-up-short"></i> 0.00%
-                            </span>
+                            <span class="delta-tag neutral">{{ $metrics['reactionsDelta'] }}</span>
                         </div>
                     </div>
 
-                    <!-- 5. Published Posts / Videos & Shorts -->
-                    <div class="col-6 col-xl-3 col-lg-4 col-md-6">
+                    <div class="col-6 col-xl-4 col-md-4">
                         <div class="recur-metric-box">
                             <div class="metric-icon-pill">
-                                <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-1" style="background: #fef2f2; color: #ef4444; width: 26px; height: 26px;">
-                                    <i class="bi bi-share"></i>
+                                <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-1" style="background: #fef2f2; color: #ef4444; width: 24px; height: 24px;">
+                                    <i class="bi bi-share" aria-hidden="true"></i>
                                 </span>
                                 <span>{{ $platformLabels['publishedTitle'] ?? 'Published Posts' }}</span>
                             </div>
                             <div class="metric-big-num">{{ number_format($metrics['publishedPosts']) }}</div>
-                            <span class="delta-tag neutral">
-                                <i class="bi bi-arrow-up-short"></i> 0.00%
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- 6. Page Views / Estimated Reach -->
-                    <div class="col-6 col-xl-3 col-lg-4 col-md-6">
-                        <div class="recur-metric-box">
-                            <div class="metric-icon-pill">
-                                <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-1" style="background: #ecfeff; color: #0891b2; width: 26px; height: 26px;">
-                                    <i class="bi bi-display"></i>
-                                </span>
-                                <span>{{ $platformLabels['reachTitle'] ?? 'Page Views / Reach' }}</span>
-                            </div>
-                            <div class="metric-big-num">{{ number_format($metrics['pageViews']) }}</div>
-                            <span class="delta-tag">
-                                <i class="bi bi-arrow-up-short"></i> {{ $metrics['pageViewsDelta'] }}
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- 7. Reactions / Video Likes -->
-                    <div class="col-6 col-xl-3 col-lg-4 col-md-6">
-                        <div class="recur-metric-box">
-                            <div class="metric-icon-pill">
-                                <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-1" style="background: #fdf2f8; color: #db2777; width: 26px; height: 26px;">
-                                    <i class="bi bi-emoji-smile"></i>
-                                </span>
-                                <span>{{ $platformLabels['reactionsTitle'] ?? 'Reactions' }}</span>
-                            </div>
-                            <div class="metric-big-num">{{ number_format($metrics['reactions']) }}</div>
-                            <span class="delta-tag neutral">
-                                <i class="bi bi-arrow-up-short"></i> 0.00%
-                            </span>
+                            <span class="delta-tag neutral">{{ $metrics['postsDelta'] }} in period</span>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- SECTION 3: Recent Content Performance -->
-            <div class="recur-metric-box p-3 p-sm-4">
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                    <div>
-                        <h6 class="fw-bold text-dark mb-0">Top Published Content</h6>
-                        <small class="text-muted">Posts published to this channel during the current date period.</small>
+                <!-- SECTION 2: Daily Performance Trend Chart -->
+                <div class="recur-metric-box" wire:key="chart-{{ $selectedProfile?->id ?? 'all' }}-{{ $dateRange }}-{{ $viewMode }}">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div>
+                            <h3 class="h6 fw-bold text-dark mb-0">Performance Trend</h3>
+                            <small class="text-muted">{{ $platformLabels['overviewSubheading'] ?? 'Daily performance breakdown.' }}</small>
+                        </div>
                     </div>
-                    <a href="{{ route('posts.index') }}" class="btn btn-sm btn-link text-primary text-decoration-none">View All Posts ↗</a>
+                    @if(!empty($chartSeries['labels']))
+                        <div style="height: 210px;"
+                             x-data="{
+                                 init() {
+                                     if (!window.Chart || !this.$refs.canvas) return;
+                                     if (this.$refs.canvas._chart) this.$refs.canvas._chart.destroy();
+                                     this.$refs.canvas._chart = new window.Chart(this.$refs.canvas, {
+                                         type: 'line',
+                                         data: {
+                                             labels: @js($chartSeries['labels']),
+                                             datasets: [
+                                                 { label: 'Impressions / Views', data: @js($chartSeries['impressions']), borderColor: '#2563eb', backgroundColor: 'rgba(37, 99, 235, 0.08)', fill: true, tension: 0.35 },
+                                                 { label: 'Reach', data: @js($chartSeries['reach']), borderColor: '#10b981', backgroundColor: 'transparent', tension: 0.35 },
+                                                 { label: 'Engagement', data: @js($chartSeries['engagement']), borderColor: '#f59e0b', backgroundColor: 'transparent', tension: 0.35 }
+                                             ]
+                                         },
+                                         options: {
+                                             responsive: true,
+                                             maintainAspectRatio: false,
+                                             plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+                                             scales: { x: { grid: { display: false }, ticks: { font: { size: 11 } } }, y: { beginAtZero: true, ticks: { font: { size: 11 } } } }
+                                         }
+                                     });
+                                 }
+                             }">
+                            <canvas x-ref="canvas"></canvas>
+                        </div>
+                    @else
+                        <div class="text-center py-4 text-muted small">
+                            No daily metrics synced for this period yet. Click <strong>Sync Data</strong> above to fetch live stats and historical posts.
+                        </div>
+                    @endif
                 </div>
 
-                <div class="table-wrapper table-responsive" tabindex="0" role="region" aria-label="Top published content">
-                    <table class="table table-hover align-middle mb-0 table-stack-mobile">
-                        <thead class="small text-muted text-uppercase" style="border-bottom: 1px solid #f1f5f9;">
-                            <tr>
-                                <th style="width: 320px;">Content</th>
-                                <th>Published Date</th>
-                                <th>Impressions</th>
-                                <th>Reactions</th>
-                                <th class="text-end">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($topVariants as $post)
+                <!-- SECTION 3: Published & Imported Historical Content -->
+                <div class="recur-metric-box">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                        <div>
+                            <h3 class="h6 fw-bold text-dark mb-0">Published &amp; Historical Content ({{ $topVariants->count() }})</h3>
+                            <small class="text-muted">Recent and imported historical posts for {{ $dateLabel }}.</small>
+                        </div>
+                        <a href="{{ route('posts.index') }}" wire:navigate class="btn btn-sm btn-link text-primary text-decoration-none p-0">View All Posts &rarr;</a>
+                    </div>
+
+                    <div class="table-wrapper table-responsive" tabindex="0" role="region" aria-label="Top published content">
+                        <table class="table table-hover align-middle mb-0 table-stack-mobile">
+                            <thead class="small text-muted text-uppercase" style="border-bottom: 1px solid #f1f5f9;">
                                 <tr>
-                                    <td class="td-primary-stack" data-label="Content">
-                                        <div class="d-flex align-items-center gap-2 min-w-0">
-                                            @if($post->mediaAssets->isNotEmpty())
-                                                <img src="{{ $post->mediaAssets->first()->public_url }}" class="rounded flex-shrink-0" style="width: 40px; height: 40px; object-fit: cover;" alt="">
-                                            @else
-                                                <div class="rounded d-flex align-items-center justify-content-center bg-light text-muted flex-shrink-0" style="width: 40px; height: 40px;">
-                                                    <i class="bi bi-card-text"></i>
+                                    <th scope="col" style="width: 320px;">Content</th>
+                                    <th scope="col">Published Date</th>
+                                    <th scope="col">Impressions</th>
+                                    <th scope="col">Likes &amp; Comments</th>
+                                    <th scope="col" class="text-end">View</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($topVariants as $post)
+                                    @php
+                                        $thumbUrl = $post->mediaAssets->first()?->public_url ?? ($post->platform_settings['thumbnail_url'] ?? null);
+                                        $postImpr = (int) ($post->analyticsSnapshots->where('metric_name', 'impressions')->first()?->metric_value ?? 0);
+                                        $postLikes = (int) ($post->analyticsSnapshots->where('metric_name', 'likes')->first()?->metric_value ?? 0);
+                                        $postComments = (int) ($post->analyticsSnapshots->where('metric_name', 'comments')->first()?->metric_value ?? 0);
+                                    @endphp
+                                    <tr>
+                                        <td class="td-primary-stack" data-label="Content">
+                                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                                @if($thumbUrl)
+                                                    <img src="{{ $thumbUrl }}" class="rounded flex-shrink-0" style="width: 38px; height: 38px; object-fit: cover;" alt="">
+                                                @else
+                                                    <div class="rounded d-flex align-items-center justify-content-center bg-light text-muted flex-shrink-0" style="width: 38px; height: 38px;">
+                                                        <i class="bi {{ $post->socialProfile?->platform?->icon() ?? 'bi-card-text' }}" aria-hidden="true"></i>
+                                                    </div>
+                                                @endif
+                                                <div class="min-w-0 flex-grow-1">
+                                                    <div class="fw-semibold text-dark text-truncate small">{{ $post->getEffectiveCaption() ?: 'Social Media Post' }}</div>
+                                                    <small class="text-muted">
+                                                        {{ $post->socialProfile?->platform?->label() ?? 'Social' }}
+                                                        @if(!empty($post->platform_settings['imported_from_platform']))
+                                                            &bull; Historical
+                                                        @endif
+                                                    </small>
                                                 </div>
-                                            @endif
-                                            <div class="min-w-0 flex-grow-1">
-                                                <div class="fw-semibold text-dark text-truncate small">{{ $post->getEffectiveCaption() ?: 'Social Media Post' }}</div>
-                                                <small class="text-muted">{{ $post->socialProfile?->platform?->label() ?? 'Social' }}</small>
                                             </div>
-                                        </div>
-                                    </td>
-                                    <td data-label="Published">
-                                        <small class="text-dark">{{ $post->published_at?->format('M d, Y h:i A') ?? 'N/A' }}</small>
-                                    </td>
-                                    <td data-label="Impressions">
-                                        <span class="badge bg-light text-dark border">
-                                            {{ number_format($post->analyticsSnapshots->where('metric_name', 'impressions')->first()?->metric_value ?? 1) }}
-                                        </span>
-                                    </td>
-                                    <td data-label="Reactions">
-                                        <span class="badge bg-light text-dark border">
-                                            {{ number_format($post->analyticsSnapshots->where('metric_name', 'likes')->first()?->metric_value ?? 0) }}
-                                        </span>
-                                    </td>
-                                    <td class="text-end" data-label="Action">
-                                        @if($post->external_post_url)
-                                            <a href="{{ $post->external_post_url }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2" aria-label="View live post">
-                                                <i class="bi bi-box-arrow-up-right"></i>
-                                            </a>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="text-center py-4 text-muted small">
-                                        No published posts found in this period.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                                        </td>
+                                        <td data-label="Published">
+                                            <small class="text-dark">{{ $post->published_at?->format('M d, Y h:i A') ?? 'N/A' }}</small>
+                                        </td>
+                                        <td data-label="Impressions">
+                                            <span class="badge bg-light text-dark border">{{ number_format($postImpr) }}</span>
+                                        </td>
+                                        <td data-label="Engagement">
+                                            <span class="badge bg-light text-dark border">{{ number_format($postLikes + $postComments) }}</span>
+                                        </td>
+                                        <td class="text-end" data-label="View">
+                                            @if($post->external_post_url)
+                                                <a href="{{ $post->external_post_url }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2" aria-label="View live post">
+                                                    <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                                                </a>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="text-center py-4 text-muted small">
+                                            No posts found for this period. Click <strong>Sync Data</strong> or switch date filter to <strong>All Time (Historical)</strong>.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-            </div>
+            @endif
         </div>
 
         <!-- Skeleton Loading State (Shown during profile/filter updates) -->
-        <div wire:loading.block wire:target="selectProfile, setViewMode, dateRange, trafficType, profileSearch" class="w-100" style="display: none;">
+        <div wire:loading.block wire:target="selectProfile, setViewMode, setDateRange, syncNow, profileSearch" class="w-100" style="display: none;">
             <div class="d-flex flex-column gap-4">
                 <!-- Skeleton Banner -->
                 <div class="recur-banner-card">
@@ -750,7 +813,7 @@
                 </div>
             </div>
         </div>
-        </main>
+        </section>
     </div>
 
     <!-- ============================================== -->

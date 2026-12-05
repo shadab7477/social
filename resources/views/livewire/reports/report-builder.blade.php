@@ -1,18 +1,20 @@
 <div class="report-builder-wrapper">
     <!-- Top Action & Filter Row -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div>
-            <h4 class="fw-bold mb-1 text-dark">
-                <i class="bi bi-file-earmark-bar-graph text-primary me-2"></i> Client Reports
-            </h4>
-            <p class="text-muted small mb-0">Compile agency-branded executive summaries, performance PDFs, and CSV datasets for your clients.</p>
+            <h2 class="h6 fw-bold mb-0 text-dark">Client Reports</h2>
+            <p class="text-muted small mb-0">Compile branded executive PDFs &amp; CSV exports from synced live &amp; historical account metrics.</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <button wire:click="openScheduleModal" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center">
-                <i class="bi bi-clock-history me-1"></i> Recurring Schedule
+            <button wire:click="syncHistoricalData" wire:loading.attr="disabled" class="btn btn-white bg-white border rounded-pill btn-sm px-3 d-inline-flex align-items-center gap-1 fw-semibold">
+                <span wire:loading.remove wire:target="syncHistoricalData"><i class="bi bi-arrow-repeat text-primary me-1" aria-hidden="true"></i> Sync Old &amp; Live Data</span>
+                <span wire:loading wire:target="syncHistoricalData"><span class="spinner-border spinner-border-sm me-1"></span> Syncing...</span>
             </button>
-            <button wire:click="openCreateModal" class="btn btn-primary btn-sm d-inline-flex align-items-center">
-                <i class="bi bi-plus-lg me-1"></i> Generate Report
+            <button wire:click="openScheduleModal" class="btn btn-white bg-white border rounded-pill btn-sm px-3 d-inline-flex align-items-center">
+                <i class="bi bi-clock-history me-1" aria-hidden="true"></i> Schedule
+            </button>
+            <button wire:click="openCreateModal" class="btn-black-pill">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> <span>Generate Report</span>
             </button>
         </div>
     </div>
@@ -311,22 +313,33 @@
                             <div class="col-12">
                                 <label class="form-label small fw-semibold">Reporting Timeframe</label>
                                 <div class="row g-2 mb-2" role="group">
-                                    <div class="col-6 col-sm-3">
+                                    <div class="col-6 col-sm">
                                         <input type="radio" class="btn-check" wire:model.live="datePreset" value="7d" id="preset7d">
-                                        <label class="btn btn-sm btn-outline-secondary w-100" for="preset7d">Last 7 Days</label>
+                                        <label class="btn btn-sm btn-outline-secondary w-100" for="preset7d">7 Days</label>
                                     </div>
-                                    <div class="col-6 col-sm-3">
+                                    <div class="col-6 col-sm">
                                         <input type="radio" class="btn-check" wire:model.live="datePreset" value="30d" id="preset30d">
-                                        <label class="btn btn-sm btn-outline-secondary w-100" for="preset30d">Last 30 Days</label>
+                                        <label class="btn btn-sm btn-outline-secondary w-100" for="preset30d">30 Days</label>
                                     </div>
-                                    <div class="col-6 col-sm-3">
+                                    <div class="col-6 col-sm">
                                         <input type="radio" class="btn-check" wire:model.live="datePreset" value="90d" id="preset90d">
-                                        <label class="btn btn-sm btn-outline-secondary w-100" for="preset90d">Last 90 Days</label>
+                                        <label class="btn btn-sm btn-outline-secondary w-100" for="preset90d">90 Days</label>
                                     </div>
-                                    <div class="col-6 col-sm-3">
+                                    <div class="col-6 col-sm">
+                                        <input type="radio" class="btn-check" wire:model.live="datePreset" value="all" id="presetAll">
+                                        <label class="btn btn-sm btn-outline-secondary w-100" for="presetAll">All Time</label>
+                                    </div>
+                                    <div class="col-12 col-sm">
                                         <input type="radio" class="btn-check" wire:model.live="datePreset" value="custom" id="presetCustom">
                                         <label class="btn btn-sm btn-outline-secondary w-100" for="presetCustom">Custom</label>
                                     </div>
+                                </div>
+
+                                <div class="form-check form-switch mt-2">
+                                    <input class="form-check-input" type="checkbox" wire:model="syncBeforeGenerate" id="syncBeforeGenerateSwitch">
+                                    <label class="form-check-label small text-muted" for="syncBeforeGenerateSwitch">
+                                        Fetch fresh &amp; historical account data before generating report
+                                    </label>
                                 </div>
 
                                 @if($datePreset === 'custom')

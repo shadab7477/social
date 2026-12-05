@@ -44,21 +44,33 @@ class ReportBuilderService
             $profileIds = SocialProfile::where('workspace_id', $workspace->id)->pluck('id')->toArray();
         }
 
-        // 1. KPI Aggregation
-        $snapshots = AnalyticsSnapshot::where('workspace_id', $workspace->id)
+        // 1. Fetch profile-level daily snapshots & post-level lifetime snapshots separately (avoid double counting)
+        $allSnapshots = AnalyticsSnapshot::where('workspace_id', $workspace->id)
             ->whereIn('social_profile_id', $profileIds)
             ->whereBetween('metric_date', [$dateFromStr, $dateToStr])
             ->get();
 
-        $impressions = (float) $snapshots->where('metric_name', 'impressions')->sum('metric_value');
-        $reach = (float) $snapshots->where('metric_name', 'reach')->sum('metric_value');
-        $engagement = (float) $snapshots->whereIn('metric_name', ['engagement', 'likes', 'comments', 'shares'])->sum('metric_value');
-        $followers = (float) $snapshots->where('metric_name', 'followers_count')->max('metric_value') ?? 0;
-        $engagementRate = $reach > 0 ? round(($engagement / $reach) * 100, 2) : 0;
+        $profileLevelSnapshots = $allSnapshots->whereNull('post_variant_id');
+        $postLevelSnapshots = $allSnapshots->whereNotNull('post_variant_id');
 
-        // 2. Platform Breakdown
+        // 2. Fetch published posts (includes imported historical posts) within timeframe
+        $postsQuery = PostVariant::query()
+            ->where('status', PostStatus::PUBLISHED)
+            ->whereIn('social_profile_id', $profileIds)
+            ->whereBetween('published_at', [$dateFrom->copy()->startOfDay(), $dateTo->copy()->endOfDay()])
+            ->with(['post.client', 'socialProfile', 'mediaAssets', 'analyticsSnapshots'])
+            ->latest('published_at');
+
+        $publishedVariants = $postsQuery->get();
+
+        // 3. Per-profile KPI & Platform Breakdown
+        $impressions = 0.0;
+        $reach = 0.0;
+        $engagement = 0.0;
+        $followers = 0.0;
         $networkBreakdown = [];
         $profiles = SocialProfile::whereIn('id', $profileIds)->get();
+
         foreach ($profiles as $profile) {
             $platKey = $profile->platform->value;
             if (!isset($networkBreakdown[$platKey])) {
@@ -68,34 +80,49 @@ class ReportBuilderService
                     'impressions' => 0,
                     'reach' => 0,
                     'engagement' => 0,
+                    'followers' => 0,
                     'published_posts' => 0,
                 ];
             }
 
-            $profSnapshots = $snapshots->where('social_profile_id', $profile->id);
-            $networkBreakdown[$platKey]['impressions'] += (float) $profSnapshots->where('metric_name', 'impressions')->sum('metric_value');
-            $networkBreakdown[$platKey]['reach'] += (float) $profSnapshots->where('metric_name', 'reach')->sum('metric_value');
-            $networkBreakdown[$platKey]['engagement'] += (float) $profSnapshots->whereIn('metric_name', ['engagement', 'likes', 'comments', 'shares'])->sum('metric_value');
+            $profSnap = $profileLevelSnapshots->where('social_profile_id', $profile->id);
+            $postSnap = $postLevelSnapshots->where('social_profile_id', $profile->id);
+
+            $profImp = (float) $profSnap->where('metric_name', 'impressions')->sum('metric_value');
+            if ($profImp <= 0) {
+                $profImp = (float) $postSnap->where('metric_name', 'impressions')->sum('metric_value');
+            }
+
+            $profReach = (float) $profSnap->where('metric_name', 'reach')->sum('metric_value');
+            if ($profReach <= 0) {
+                $profReach = (float) $postSnap->where('metric_name', 'reach')->sum('metric_value');
+            }
+
+            $profEng = (float) $profSnap->whereIn('metric_name', ['engagement', 'likes', 'comments', 'shares'])->sum('metric_value');
+            if ($profEng <= 0) {
+                $profEng = (float) $postSnap->whereIn('metric_name', ['engagement', 'likes', 'comments', 'shares'])->sum('metric_value');
+            }
+
+            $meta = $profile->metadata ?? [];
+            $profFollowers = (float) ($meta['subscriberCount'] ?? $meta['followers_count'] ?? $meta['fan_count'] ?? 0);
+            if ($profFollowers <= 0) {
+                $profFollowers = (float) ($profSnap->where('metric_name', 'followers_count')->sortByDesc('metric_date')->first()?->metric_value ?? 0);
+            }
+
+            $impressions += $profImp;
+            $reach += $profReach;
+            $engagement += $profEng;
+            $followers += $profFollowers;
+
+            $networkBreakdown[$platKey]['impressions'] += $profImp;
+            $networkBreakdown[$platKey]['reach'] += $profReach;
+            $networkBreakdown[$platKey]['engagement'] += $profEng;
+            $networkBreakdown[$platKey]['followers'] += $profFollowers;
         }
 
-        // 3. Published Posts & Top Performing Content
-        $postsQuery = PostVariant::query()
-            ->where('status', PostStatus::PUBLISHED)
-            ->whereIn('social_profile_id', $profileIds)
-            ->whereBetween('published_at', [$dateFrom->startOfDay(), $dateTo->endOfDay()])
-            ->with(['post.client', 'socialProfile', 'mediaAssets', 'analyticsSnapshots'])
-            ->latest('published_at');
-
-        $publishedVariants = $postsQuery->get();
-
-        // Baseline metric enhancement if historic snapshots are not populated
-        if ($impressions == 0 && $publishedVariants->count() > 0) {
-            $count = $publishedVariants->count();
-            $impressions = (float) ($count * 165);
-            $reach = (float) ($count * 128);
-            $engagement = (float) ($count * 19);
-            $engagementRate = 14.8;
-        }
+        $engagementRate = $reach > 0
+            ? round(($engagement / $reach) * 100, 2)
+            : ($impressions > 0 ? round(($engagement / $impressions) * 100, 2) : 0);
 
         foreach ($publishedVariants as $pv) {
             $platKey = $pv->socialProfile->platform->value;
@@ -119,9 +146,9 @@ class ReportBuilderService
                 'reach' => $rch,
                 'reactions' => $lks + $cmts,
                 'external_url' => $variant->external_post_url,
-                'thumbnail' => $variant->mediaAssets->first()?->public_url,
+                'thumbnail' => $variant->mediaAssets->first()?->public_url ?? ($variant->platform_settings['thumbnail_url'] ?? null),
             ];
-        })->sortByDesc('impressions')->take(10)->values()->toArray();
+        })->sortByDesc('impressions')->take(15)->values()->toArray();
 
         return [
             'agency_name' => $brandingOptions['agency_name'] ?? $workspace->name,

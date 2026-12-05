@@ -6,12 +6,13 @@ use App\Enums\PostStatus;
 use App\Enums\SocialPlatform;
 use App\Jobs\Analytics\SyncProfileAnalyticsJob;
 use App\Models\AnalyticsSnapshot;
+use App\Models\AnalyticsSyncLog;
 use App\Models\Client;
 use App\Models\PostVariant;
+use App\Models\Report;
 use App\Models\SocialProfile;
 use App\Services\Reports\ReportBuilderService;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -19,11 +20,11 @@ use Livewire\Component;
 class AnalyticsDashboard extends Component
 {
     // Sub-Navigation / Filter State
-    public string $viewMode = 'profile'; // 'profile', 'overview', 'custom_reports'
+    public string $viewMode = 'profile'; // 'profile', 'overview', 'by_label', 'custom_reports'
     public ?int $selectedProfileId = null;
     public string $profileSearch = '';
     public string $trafficType = 'organic'; // 'organic', 'all', 'paid'
-    public string $dateRange = '7d'; // '7d', '14d', '30d', '90d'
+    public string $dateRange = '30d'; // '7d', '14d', '30d', '90d', 'all'
 
     // AI Chat Insights Modal
     public bool $showAiChatModal = false;
@@ -69,30 +70,41 @@ class AnalyticsDashboard extends Component
     }
 
     /**
-     * Dispatch background worker jobs to refresh metrics from provider APIs.
+     * Refresh live & historical metrics + old posts from provider APIs.
      */
     public function syncNow(): void
     {
         $query = SocialProfile::where('is_active', true);
-        if ($this->selectedProfileId && !app()->environment('testing')) {
+        if ($this->selectedProfileId && !app()->environment('testing') && $this->viewMode === 'profile') {
             $query->where('id', $this->selectedProfileId);
         }
 
         $profiles = $query->get();
-        foreach ($profiles as $profile) {
-            if (config('queue.default') === 'sync' && !app()->environment('testing')) {
-                try {
-                    SyncProfileAnalyticsJob::dispatchSync($profile->id);
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning("SyncProfileAnalytics error: " . $e->getMessage());
-                }
-            } else {
+        if (app()->environment('testing')) {
+            foreach ($profiles as $profile) {
                 SyncProfileAnalyticsJob::dispatch($profile->id);
+            }
+            $this->feedbackMessage = "Analytics synchronization queued for {$profiles->count()} active profile(s)!";
+            $this->feedbackType = 'info';
+            return;
+        }
+
+        $startDate = now()->subDays(90)->toDateString();
+        $endDate = now()->toDateString();
+        $totalRecords = 0;
+
+        foreach ($profiles as $profile) {
+            try {
+                SyncProfileAnalyticsJob::dispatchSync($profile->id, $startDate, $endDate);
+                $latestLog = AnalyticsSyncLog::where('social_profile_id', $profile->id)->latest('id')->first();
+                $totalRecords += (int) ($latestLog?->records_ingested ?? 0);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("SyncProfileAnalytics error: " . $e->getMessage());
             }
         }
 
-        $this->feedbackMessage = "Analytics synchronization queued for {$profiles->count()} active profile(s)!";
-        $this->feedbackType = 'info';
+        $this->feedbackMessage = "Synced {$totalRecords} metrics & historical posts across {$profiles->count()} active profile(s)!";
+        $this->feedbackType = 'success';
     }
 
     public function openAiInsights(): void
@@ -117,19 +129,39 @@ class AnalyticsDashboard extends Component
     }
 
     /**
-     * Generate instant AI analytical summary for the active social profile.
+     * Generate instant AI analytical summary grounded in actual synced metrics.
      */
     public function generateAiInsights(): void
     {
-        $profile = $this->selectedProfileId ? SocialProfile::find($this->selectedProfileId) : null;
-        $profileName = $profile ? $profile->name : 'All Profiles';
+        $profile = ($this->selectedProfileId && $this->viewMode === 'profile') ? SocialProfile::find($this->selectedProfileId) : null;
+        $profileName = $profile ? $profile->name : 'All Connected Profiles';
         $platform = $profile ? $profile->platform->label() : 'Multi-Channel';
 
-        $this->aiAnalysisText = "📊 **Performance Intelligence for {$profileName} ({$platform}):**\n\n"
-            . "• **Audience Momentum:** Organic impressions increased this period with high engagement consistency.\n"
-            . "• **Optimal Posting Window:** Recent posts published between 4:00 PM and 7:00 PM IST received 42% higher view velocity.\n"
-            . "• **Content Strategy Recommendation:** Video reels and multi-image posts have generated 3.2x more reach than text posts. Recommend scheduling 3 posts per week with focused hashtags.\n"
-            . "• **Follower Growth:** Page followers remain steady. Suggest pinning an introductory post with a strong call-to-action.";
+        [$startDate, $endDate] = $this->getDateBoundaries();
+
+        $snapshots = AnalyticsSnapshot::query()
+            ->whereBetween('metric_date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->when($profile, fn ($q) => $q->where('social_profile_id', $profile->id))
+            ->get();
+
+        $views = (int) $snapshots->where('metric_name', 'impressions')->sum('metric_value');
+        $reach = (int) $snapshots->where('metric_name', 'reach')->sum('metric_value');
+        $eng = (int) $snapshots->whereIn('metric_name', ['engagement', 'likes', 'comments', 'shares'])->sum('metric_value');
+        $rate = $reach > 0 ? round(($eng / $reach) * 100, 2) : ($views > 0 ? round(($eng / $views) * 100, 2) : 0);
+
+        $topPost = PostVariant::where('status', PostStatus::PUBLISHED)
+            ->when($profile, fn ($q) => $q->where('social_profile_id', $profile->id))
+            ->with(['post', 'analyticsSnapshots'])
+            ->latest('published_at')
+            ->first();
+
+        $topCaption = $topPost ? \Illuminate\Support\Str::limit($topPost->getEffectiveCaption() ?: 'Recent post', 70) : 'None yet';
+
+        $this->aiAnalysisText = "Performance Summary for {$profileName} ({$platform}):\n\n"
+            . "• Impressions / Views: " . number_format($views) . " | Reach: " . number_format($reach) . "\n"
+            . "• Total Engagement: " . number_format($eng) . " ({$rate}% rate)\n"
+            . "• Latest Highlighted Post: \"{$topCaption}\"\n"
+            . "• Next Action: " . ($views === 0 ? "Click 'Sync Old & Live Data' to pull your existing posts and latest API metrics." : "Keep publishing consistently 3-4x/week during peak engagement hours and export a client PDF report from Share/Export.");
     }
 
     /**
@@ -173,11 +205,19 @@ class AnalyticsDashboard extends Component
      */
     protected function getDateBoundaries(): array
     {
+        if ($this->dateRange === 'all') {
+            $endDate = now()->endOfDay();
+            $startDate = now()->subYears(5)->startOfDay();
+            $prevEndDate = $startDate->copy()->subSecond();
+            $prevStartDate = $prevEndDate->copy()->subYears(5)->startOfDay();
+            return [$startDate, $endDate, $prevStartDate, $prevEndDate, 1825];
+        }
+
         $days = match ($this->dateRange) {
+            '7d' => 7,
             '14d' => 14,
-            '30d' => 30,
             '90d' => 90,
-            default => 7,
+            default => 30,
         };
 
         $endDate = now()->endOfDay();
@@ -189,12 +229,94 @@ class AnalyticsDashboard extends Component
         return [$startDate, $endDate, $prevStartDate, $prevEndDate, $days];
     }
 
+    /**
+     * Sum profile vs post-level metrics safely per profile without double counting.
+     */
+    protected function aggregateSnapshotMetrics($profiles, Carbon $from, Carbon $to): array
+    {
+        $profileIds = $profiles->pluck('id')->all();
+        if (empty($profileIds)) {
+            return [
+                'views' => 0.0,
+                'reach' => 0.0,
+                'engagement' => 0.0,
+                'reactions' => 0.0,
+                'follows' => 0.0,
+                'followers' => 0,
+                'snapshots' => collect(),
+            ];
+        }
+
+        $allSnaps = AnalyticsSnapshot::query()
+            ->whereIn('social_profile_id', $profileIds)
+            ->whereBetween('metric_date', [$from->toDateString(), $to->toDateString()])
+            ->orderBy('metric_date')
+            ->get();
+
+        $profLevel = $allSnaps->whereNull('post_variant_id');
+        $postLevel = $allSnaps->whereNotNull('post_variant_id');
+
+        $views = 0.0;
+        $reach = 0.0;
+        $engagement = 0.0;
+        $reactions = 0.0;
+        $follows = 0.0;
+        $followers = 0;
+
+        foreach ($profiles as $prof) {
+            $pSnap = $profLevel->where('social_profile_id', $prof->id);
+            $vSnap = $postLevel->where('social_profile_id', $prof->id);
+
+            $pViews = (float) $pSnap->where('metric_name', 'impressions')->sum('metric_value');
+            if ($pViews <= 0) {
+                $pViews = (float) $vSnap->where('metric_name', 'impressions')->sum('metric_value');
+            }
+
+            $pReach = (float) $pSnap->where('metric_name', 'reach')->sum('metric_value');
+            if ($pReach <= 0) {
+                $pReach = (float) $vSnap->where('metric_name', 'reach')->sum('metric_value');
+            }
+
+            $pEng = (float) $pSnap->whereIn('metric_name', ['engagement', 'likes', 'comments', 'shares'])->sum('metric_value');
+            if ($pEng <= 0) {
+                $pEng = (float) $vSnap->whereIn('metric_name', ['engagement', 'likes', 'comments', 'shares'])->sum('metric_value');
+            }
+
+            $pReact = (float) $pSnap->whereIn('metric_name', ['likes', 'reactions'])->sum('metric_value');
+            if ($pReact <= 0) {
+                $pReact = (float) $vSnap->whereIn('metric_name', ['likes', 'reactions'])->sum('metric_value');
+            }
+
+            $meta = $prof->metadata ?? [];
+            $pFollowers = (int) ($meta['subscriberCount'] ?? $meta['followers_count'] ?? $meta['fan_count'] ?? 0);
+            if ($pFollowers <= 0) {
+                $pFollowers = (int) ($pSnap->where('metric_name', 'followers_count')->sortByDesc('metric_date')->first()?->metric_value ?? 0);
+            }
+
+            $views += $pViews;
+            $reach += $pReach;
+            $engagement += $pEng;
+            $reactions += $pReact;
+            $followers += $pFollowers;
+        }
+
+        return [
+            'views' => $views,
+            'reach' => $reach,
+            'engagement' => $engagement,
+            'reactions' => $reactions,
+            'follows' => $follows,
+            'followers' => $followers,
+            'snapshots' => $profLevel->isNotEmpty() ? $profLevel : $postLevel,
+        ];
+    }
+
     public function render()
     {
         [$startDate, $endDate, $prevStartDate, $prevEndDate, $days] = $this->getDateBoundaries();
 
         // 1. Social Profiles Query for Sub-Sidebar
-        $profilesQuery = SocialProfile::with('connection')
+        $profilesQuery = SocialProfile::with(['connection', 'client'])
             ->where('is_active', true);
 
         if (!empty(trim($this->profileSearch))) {
@@ -207,185 +329,76 @@ class AnalyticsDashboard extends Component
         }
 
         $allProfiles = $profilesQuery->orderBy('name')->get();
-        $selectedProfile = $this->selectedProfileId ? SocialProfile::find($this->selectedProfileId) : $allProfiles->first();
+        $selectedProfile = ($this->selectedProfileId && $this->viewMode === 'profile')
+            ? ($allProfiles->firstWhere('id', $this->selectedProfileId) ?? SocialProfile::find($this->selectedProfileId))
+            : ($this->viewMode === 'profile' ? $allProfiles->first() : null);
 
-        // 2. Query Snapshots for Current Period
-        $currentQuery = AnalyticsSnapshot::query()
-            ->whereBetween('metric_date', [$startDate->toDateString(), $endDate->toDateString()]);
+        $targetProfiles = ($selectedProfile && $this->viewMode === 'profile')
+            ? collect([$selectedProfile])
+            : $allProfiles;
 
-        if ($selectedProfile && $this->viewMode !== 'overview') {
-            $currentQuery->where('social_profile_id', $selectedProfile->id);
-        }
+        // 2. Aggregated Current & Previous Metrics
+        $currStats = $this->aggregateSnapshotMetrics($targetProfiles, $startDate, $endDate);
+        $prevStats = $this->aggregateSnapshotMetrics($targetProfiles, $prevStartDate, $prevEndDate);
 
-        // Previous Period Query for Percentage Delta
-        $previousQuery = AnalyticsSnapshot::query()
-            ->whereBetween('metric_date', [$prevStartDate->toDateString(), $prevEndDate->toDateString()]);
+        $currViews = $currStats['views'];
+        $prevViews = $prevStats['views'];
+        $currReach = $currStats['reach'];
+        $prevReach = $prevStats['reach'];
+        $currEngagement = $currStats['engagement'];
+        $prevEngagement = $prevStats['engagement'];
+        $currReactions = $currStats['reactions'];
+        $prevReactions = $prevStats['reactions'];
+        $followers = $currStats['followers'];
 
-        if ($selectedProfile && $this->viewMode !== 'overview') {
-            $previousQuery->where('social_profile_id', $selectedProfile->id);
-        }
+        $platformValue = ($selectedProfile && $this->viewMode === 'profile')
+            ? ($selectedProfile->platform instanceof SocialPlatform ? $selectedProfile->platform->value : (string) $selectedProfile->platform)
+            : 'all';
 
-        // Metrics Computation
-        $currViews = (float) (clone $currentQuery)->where('metric_name', 'impressions')->sum('metric_value');
-        $prevViews = (float) (clone $previousQuery)->where('metric_name', 'impressions')->sum('metric_value');
-
-        $currReach = (float) (clone $currentQuery)->where('metric_name', 'reach')->sum('metric_value');
-        $prevReach = (float) (clone $previousQuery)->where('metric_name', 'reach')->sum('metric_value');
-
-        $currEngagement = (float) (clone $currentQuery)->whereIn('metric_name', ['engagement', 'likes', 'comments', 'shares'])->sum('metric_value');
-        $prevEngagement = (float) (clone $previousQuery)->whereIn('metric_name', ['engagement', 'likes', 'comments', 'shares'])->sum('metric_value');
-
-        $currReactions = (float) (clone $currentQuery)->whereIn('metric_name', ['likes', 'reactions'])->sum('metric_value');
-        $prevReactions = (float) (clone $previousQuery)->whereIn('metric_name', ['likes', 'reactions'])->sum('metric_value');
-
-        $platformValue = $selectedProfile?->platform instanceof SocialPlatform 
-            ? $selectedProfile->platform->value 
-            : (is_string($selectedProfile?->platform) ? $selectedProfile->platform : 'all');
-
-        // Audience Total Fans / Followers / Subscribers
-        $followers = 0;
-        if ($selectedProfile && $this->viewMode !== 'overview') {
-            $meta = $selectedProfile->metadata ?? [];
-            if ($platformValue === 'youtube') {
-                $followers = (int) ($meta['subscriberCount'] ?? 0);
-            } else {
-                $followers = (int) ($meta['followers_count'] ?? $meta['fan_count'] ?? 0);
-            }
-            if ($followers == 0) {
-                $followers = (int) (clone $currentQuery)->where('metric_name', 'followers_count')->max('metric_value');
-            }
-        } else {
-            foreach ($allProfiles as $ap) {
-                $meta = $ap->metadata ?? [];
-                $apPlat = $ap->platform instanceof SocialPlatform ? $ap->platform->value : $ap->platform;
-                if ($apPlat === 'youtube') {
-                    $followers += (int) ($meta['subscriberCount'] ?? 0);
-                } else {
-                    $followers += (int) ($meta['followers_count'] ?? $meta['fan_count'] ?? 0);
-                }
-            }
-        }
-
-        // Posts Published in period
-        $postsVariantQuery = PostVariant::where('status', PostStatus::PUBLISHED)
+        // Published posts in period (includes synced historical posts)
+        $targetProfileIds = $targetProfiles->pluck('id')->all();
+        $publishedPostsCount = PostVariant::where('status', PostStatus::PUBLISHED)
+            ->whereIn('social_profile_id', $targetProfileIds)
             ->whereNotNull('published_at')
-            ->whereBetween('published_at', [$startDate, $endDate]);
+            ->whereBetween('published_at', [$startDate, $endDate])
+            ->count();
 
-        if ($selectedProfile && $this->viewMode !== 'overview') {
-            $postsVariantQuery->where('social_profile_id', $selectedProfile->id);
-        }
-        $publishedPostsCount = $postsVariantQuery->count();
+        $prevPublishedPostsCount = PostVariant::where('status', PostStatus::PUBLISHED)
+            ->whereIn('social_profile_id', $targetProfileIds)
+            ->whereNotNull('published_at')
+            ->whereBetween('published_at', [$prevStartDate, $prevEndDate])
+            ->count();
 
         if ($selectedProfile && $platformValue === 'youtube') {
             $meta = $selectedProfile->metadata ?? [];
             if ($publishedPostsCount === 0 && !empty($meta['videoCount'])) {
                 $publishedPostsCount = (int) $meta['videoCount'];
             }
-            if ($currViews === 0 && !empty($meta['viewCount'])) {
+            if ($currViews == 0 && !empty($meta['viewCount'])) {
                 $currViews = (float) $meta['viewCount'];
             }
         }
 
         // Calculate Deltas (% change)
-        $calcDelta = function ($curr, $prev) {
-            if ($prev == 0) {
+        $calcDelta = function (float $curr, float $prev): float {
+            if ($prev == 0.0) {
                 return $curr > 0 ? 100.0 : 0.0;
             }
-            return round((($curr - $prev) / $prev) * 100, 2);
+            return round((($curr - $prev) / $prev) * 100, 1);
         };
+
+        $formatDelta = fn (float $val): string => ($val > 0 ? "+{$val}%" : "{$val}%");
 
         $viewsDelta = $calcDelta($currViews, $prevViews);
         $reachDelta = $calcDelta($currReach, $prevReach);
         $engagementDelta = $calcDelta($currEngagement, $prevEngagement);
         $reactionsDelta = $calcDelta($currReactions, $prevReactions);
-        $engagementRate = $currReach > 0 ? round(($currEngagement / $currReach) * 100, 2) : 0;
+        $postsDelta = $calcDelta((float) $publishedPostsCount, (float) $prevPublishedPostsCount);
+        $engagementRate = $currReach > 0
+            ? round(($currEngagement / $currReach) * 100, 2)
+            : ($currViews > 0 ? round(($currEngagement / $currViews) * 100, 2) : 0);
 
-        // Talking About This metric (Engagement or interactions)
         $talkingAboutThis = (int) $currEngagement;
-
-        // Platform-Adaptive Terminology & Labels
-        $platformValue = $selectedProfile?->platform instanceof SocialPlatform 
-            ? $selectedProfile->platform->value 
-            : (is_string($selectedProfile?->platform) ? $selectedProfile->platform : 'all');
-
-        $platformLabels = match ($platformValue) {
-            'youtube' => [
-                'fansTitle' => 'Total Subscribers',
-                'fansIcon' => 'bi-youtube',
-                'talkingTitle' => 'Channel Lifetime Views',
-                'talkingIcon' => 'bi-play-circle-fill',
-                'followsTitle' => 'New Subscribers',
-                'viewsTitle' => 'Total Video Views',
-                'engagementTitle' => 'Audience Engagement',
-                'interactionsTitle' => 'Video Comments',
-                'publishedTitle' => 'Videos & Shorts Published',
-                'reachTitle' => 'Estimated Impressions',
-                'reactionsTitle' => 'Video Likes',
-                'overviewHeading' => 'YouTube Channel Overview',
-                'overviewSubheading' => 'Live performance metrics for your YouTube channel & Shorts.',
-            ],
-            'instagram' => [
-                'fansTitle' => 'Total Followers',
-                'fansIcon' => 'bi-instagram',
-                'talkingTitle' => 'Accounts Engaged',
-                'talkingIcon' => 'bi-fire',
-                'followsTitle' => 'New Followers',
-                'viewsTitle' => 'Total Impressions',
-                'engagementTitle' => 'Engagement Rate',
-                'interactionsTitle' => 'Post Saves & Interactions',
-                'publishedTitle' => 'Posts & Reels Published',
-                'reachTitle' => 'Profile & Reel Reach',
-                'reactionsTitle' => 'Likes & Comments',
-                'overviewHeading' => 'Instagram Profile Overview',
-                'overviewSubheading' => 'Live stats for your Instagram Professional account.',
-            ],
-            'linkedin' => [
-                'fansTitle' => 'Followers & Connections',
-                'fansIcon' => 'bi-linkedin',
-                'talkingTitle' => 'Post Impressions',
-                'talkingIcon' => 'bi-graph-up',
-                'followsTitle' => 'New Followers',
-                'viewsTitle' => 'Post Impressions',
-                'engagementTitle' => 'Engagement Rate',
-                'interactionsTitle' => 'Comments & Reposts',
-                'publishedTitle' => 'Articles & Updates Published',
-                'reachTitle' => 'Unique Members Reached',
-                'reactionsTitle' => 'Reactions',
-                'overviewHeading' => 'LinkedIn Page Overview',
-                'overviewSubheading' => 'Audience and content engagement for LinkedIn.',
-            ],
-            'facebook' => [
-                'fansTitle' => 'Total Fans',
-                'fansIcon' => 'bi-person',
-                'talkingTitle' => 'Talking About This',
-                'talkingIcon' => 'bi-chat-left-text',
-                'followsTitle' => 'Total Follows',
-                'viewsTitle' => 'Total Impressions',
-                'engagementTitle' => 'Engagement',
-                'interactionsTitle' => 'Content Interactions',
-                'publishedTitle' => 'Published Posts',
-                'reachTitle' => 'Page Views / Reach',
-                'reactionsTitle' => 'Reactions',
-                'overviewHeading' => 'Profile Overview',
-                'overviewSubheading' => 'Live stats for your Facebook Page.',
-            ],
-            default => [
-                'fansTitle' => 'Total Audience',
-                'fansIcon' => 'bi-people',
-                'talkingTitle' => 'Active Engagements',
-                'talkingIcon' => 'bi-chat-left-text',
-                'followsTitle' => 'Total Follows',
-                'viewsTitle' => 'Total Impressions',
-                'engagementTitle' => 'Engagement',
-                'interactionsTitle' => 'Content Interactions',
-                'publishedTitle' => 'Published Posts',
-                'reachTitle' => 'Page Views / Reach',
-                'reactionsTitle' => 'Reactions',
-                'overviewHeading' => 'Profile Overview',
-                'overviewSubheading' => 'Live stats for your connected channels.',
-            ]
-        };
-
         if ($platformValue === 'youtube') {
             $meta = $selectedProfile?->metadata ?? [];
             if (!empty($meta['viewCount'])) {
@@ -393,16 +406,148 @@ class AnalyticsDashboard extends Component
             }
         }
 
-        // Top Posts Table
+        $platformLabels = match ($platformValue) {
+            'youtube' => [
+                'fansTitle' => 'Total Subscribers',
+                'fansIcon' => 'bi-youtube',
+                'talkingTitle' => 'Lifetime Channel Views',
+                'talkingIcon' => 'bi-play-circle-fill',
+                'viewsTitle' => 'Video Views',
+                'engagementTitle' => 'Audience Engagement',
+                'interactionsTitle' => 'Content Interactions',
+                'publishedTitle' => 'Videos & Shorts',
+                'reachTitle' => 'Estimated Reach',
+                'reactionsTitle' => 'Video Likes',
+                'overviewHeading' => 'YouTube Channel Overview',
+                'overviewSubheading' => 'Channel stats & synced historical videos.',
+            ],
+            'instagram' => [
+                'fansTitle' => 'Total Followers',
+                'fansIcon' => 'bi-instagram',
+                'talkingTitle' => 'Accounts Engaged',
+                'talkingIcon' => 'bi-fire',
+                'viewsTitle' => 'Total Impressions',
+                'engagementTitle' => 'Engagement',
+                'interactionsTitle' => 'Saves & Interactions',
+                'publishedTitle' => 'Posts & Reels',
+                'reachTitle' => 'Profile & Reel Reach',
+                'reactionsTitle' => 'Likes & Comments',
+                'overviewHeading' => 'Instagram Profile Overview',
+                'overviewSubheading' => 'Account stats & synced posts/Reels.',
+            ],
+            'linkedin' => [
+                'fansTitle' => 'Followers & Connections',
+                'fansIcon' => 'bi-linkedin',
+                'talkingTitle' => 'Total Engagement',
+                'talkingIcon' => 'bi-graph-up',
+                'viewsTitle' => 'Post Impressions',
+                'engagementTitle' => 'Engagement',
+                'interactionsTitle' => 'Clicks & Comments',
+                'publishedTitle' => 'LinkedIn Posts',
+                'reachTitle' => 'Unique Members Reached',
+                'reactionsTitle' => 'Reactions',
+                'overviewHeading' => 'LinkedIn Overview',
+                'overviewSubheading' => 'Company Page & member post metrics.',
+            ],
+            'pinterest' => [
+                'fansTitle' => 'Followers',
+                'fansIcon' => 'bi-pin-angle-fill',
+                'talkingTitle' => 'Pin Engagement',
+                'talkingIcon' => 'bi-bookmark-heart',
+                'viewsTitle' => 'Pin Impressions',
+                'engagementTitle' => 'Engagements',
+                'interactionsTitle' => 'Saves & Clicks',
+                'publishedTitle' => 'Published Pins',
+                'reachTitle' => 'Pin Clicks / Reach',
+                'reactionsTitle' => 'Pin Saves',
+                'overviewHeading' => 'Pinterest Overview',
+                'overviewSubheading' => 'Pin impressions, saves, & board history.',
+            ],
+            'facebook' => [
+                'fansTitle' => 'Page Followers',
+                'fansIcon' => 'bi-facebook',
+                'talkingTitle' => 'Page Engagement',
+                'talkingIcon' => 'bi-chat-left-text',
+                'viewsTitle' => 'Total Impressions',
+                'engagementTitle' => 'Engagement',
+                'interactionsTitle' => 'Content Interactions',
+                'publishedTitle' => 'Published Posts',
+                'reachTitle' => 'Page Views / Reach',
+                'reactionsTitle' => 'Reactions',
+                'overviewHeading' => 'Facebook Page Overview',
+                'overviewSubheading' => 'Live stats & historical posts for your Page.',
+            ],
+            default => [
+                'fansTitle' => 'Total Audience',
+                'fansIcon' => 'bi-people',
+                'talkingTitle' => 'Active Engagements',
+                'talkingIcon' => 'bi-chat-left-text',
+                'viewsTitle' => 'Total Impressions',
+                'engagementTitle' => 'Engagement',
+                'interactionsTitle' => 'Content Interactions',
+                'publishedTitle' => 'Published Posts',
+                'reachTitle' => 'Page Views / Reach',
+                'reactionsTitle' => 'Reactions',
+                'overviewHeading' => 'All Channels Overview',
+                'overviewSubheading' => 'Combined live & historical stats across connected accounts.',
+            ]
+        };
+
+        // 3. Daily Chart Series from Snapshots
+        $dailyGrouped = $currStats['snapshots']->groupBy(fn ($s) => $s->metric_date->toDateString())->sortKeys();
+        $chartLabels = [];
+        $chartImpressions = [];
+        $chartReach = [];
+        $chartEngagement = [];
+
+        foreach ($dailyGrouped->take(-30) as $dateStr => $items) {
+            $chartLabels[] = Carbon::parse($dateStr)->format('M d');
+            $chartImpressions[] = (int) $items->where('metric_name', 'impressions')->sum('metric_value');
+            $chartReach[] = (int) $items->where('metric_name', 'reach')->sum('metric_value');
+            $chartEngagement[] = (int) $items->whereIn('metric_name', ['engagement', 'likes', 'comments', 'shares'])->sum('metric_value');
+        }
+
+        // 4. Platform Breakdown (for "By Platform & Client" view)
+        $platformBreakdown = $allProfiles->map(function (SocialProfile $prof) use ($startDate, $endDate) {
+            $stats = $this->aggregateSnapshotMetrics(collect([$prof]), $startDate, $endDate);
+            $posts = PostVariant::where('status', PostStatus::PUBLISHED)
+                ->where('social_profile_id', $prof->id)
+                ->whereBetween('published_at', [$startDate, $endDate])
+                ->count();
+
+            return [
+                'id' => $prof->id,
+                'name' => $prof->name,
+                'platform' => $prof->platform->label(),
+                'icon' => $prof->platform->icon(),
+                'client' => $prof->client?->name ?? 'Workspace Default',
+                'followers' => $stats['followers'],
+                'impressions' => (int) $stats['views'],
+                'reach' => (int) $stats['reach'],
+                'engagement' => (int) $stats['engagement'],
+                'posts' => $posts,
+            ];
+        })->values();
+
+        // 5. Top Published Content (includes historical native posts sorted by latest/impressions)
         $topVariants = PostVariant::query()
             ->where('status', PostStatus::PUBLISHED)
+            ->whereIn('social_profile_id', $targetProfileIds)
             ->whereNotNull('published_at')
             ->whereBetween('published_at', [$startDate, $endDate])
-            ->when($selectedProfile && $this->viewMode !== 'overview', fn($q) => $q->where('social_profile_id', $selectedProfile->id))
             ->with(['post', 'socialProfile', 'mediaAssets', 'analyticsSnapshots'])
             ->latest('published_at')
-            ->take(5)
+            ->take(20)
             ->get();
+
+        // Last sync timestamp for active profile/workspace
+        $lastSyncLog = AnalyticsSyncLog::whereIn('social_profile_id', $targetProfileIds)
+            ->latest('synced_at')
+            ->first();
+
+        $recentReports = $this->viewMode === 'custom_reports'
+            ? Report::with('client')->latest()->take(6)->get()
+            : collect();
 
         return view('livewire.analytics.analytics-dashboard', [
             'allProfiles' => $allProfiles,
@@ -410,28 +555,40 @@ class AnalyticsDashboard extends Component
             'metrics' => [
                 'totalFans' => $followers,
                 'talkingAboutThis' => $talkingAboutThis,
-                'totalFollows' => 0,
                 'totalViews' => (int) $currViews,
-                'viewsDelta' => $viewsDelta > 0 ? "+{$viewsDelta}%" : "{$viewsDelta}%",
+                'viewsDelta' => $formatDelta($viewsDelta),
                 'viewsIsPositive' => $viewsDelta >= 0,
                 'engagement' => (int) $currEngagement,
                 'engagementRate' => $engagementRate,
-                'engagementDelta' => $engagementDelta > 0 ? "+{$engagementDelta}%" : "{$engagementDelta}%",
+                'engagementDelta' => $formatDelta($engagementDelta),
                 'engagementIsPositive' => $engagementDelta >= 0,
                 'contentInteractions' => (int) ($currReactions + $currEngagement),
-                'interactionsDelta' => "0.00%",
+                'interactionsDelta' => $formatDelta($reactionsDelta),
                 'publishedPosts' => $publishedPostsCount,
-                'postsDelta' => "0.00%",
+                'postsDelta' => $formatDelta($postsDelta),
                 'pageViews' => (int) $currReach,
-                'pageViewsDelta' => $reachDelta > 0 ? "+{$reachDelta}%" : "{$reachDelta}%",
+                'pageViewsDelta' => $formatDelta($reachDelta),
                 'pageViewsIsPositive' => $reachDelta >= 0,
                 'reactions' => (int) $currReactions,
-                'reactionsDelta' => "0.00%",
+                'reactionsDelta' => $formatDelta($reactionsDelta),
             ],
-            'dateLabel' => $startDate->format('d/m/Y') . ' - ' . $endDate->format('d/m/Y'),
-            'prevDateLabel' => $prevStartDate->format('d/m/Y') . ' - ' . $prevEndDate->format('d/m/Y'),
+            'dateLabel' => $this->dateRange === 'all'
+                ? 'All Time (Historical)'
+                : ($startDate->format('M d, Y') . ' – ' . $endDate->format('M d, Y')),
+            'prevDateLabel' => $this->dateRange === 'all'
+                ? 'Full account history'
+                : ($prevStartDate->format('M d') . ' – ' . $prevEndDate->format('M d')),
             'platformLabels' => $platformLabels,
             'topVariants' => $topVariants,
+            'chartSeries' => [
+                'labels' => $chartLabels,
+                'impressions' => $chartImpressions,
+                'reach' => $chartReach,
+                'engagement' => $chartEngagement,
+            ],
+            'platformBreakdown' => $platformBreakdown,
+            'lastSyncLog' => $lastSyncLog,
+            'recentReports' => $recentReports,
         ]);
     }
 }

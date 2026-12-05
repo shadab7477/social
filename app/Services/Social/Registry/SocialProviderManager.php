@@ -73,6 +73,9 @@ class SocialProviderManager
             SocialPlatform::FACEBOOK => app(\App\Services\Social\Facebook\FacebookAnalyticsService::class),
             SocialPlatform::INSTAGRAM => app(\App\Services\Social\Instagram\InstagramAnalyticsService::class),
             SocialPlatform::YOUTUBE => app(\App\Services\Social\YouTube\YouTubeAnalyticsService::class),
+            SocialPlatform::LINKEDIN => app(\App\Services\Social\LinkedIn\LinkedInAnalyticsService::class),
+            SocialPlatform::PINTEREST => app(\App\Services\Social\Pinterest\PinterestAnalyticsService::class),
+            SocialPlatform::GOOGLE_BUSINESS => app(\App\Services\Social\GoogleBusiness\GoogleBusinessAnalyticsService::class),
             default => app(\App\Services\Social\Facebook\FacebookAnalyticsService::class),
         };
     }
