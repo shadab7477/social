@@ -23,10 +23,14 @@ class LinkedInOAuthService implements OAuthProviderInterface, ProfileDiscoveryIn
         return SocialPlatform::LINKEDIN;
     }
 
-    public function getAuthorizationUrl(OAuthTransaction $transaction): string
+    public function getConfiguredScopes(): array
     {
-        $clientId = config('services.linkedin.client_id', env('LINKEDIN_CLIENT_ID', 'mock_linkedin_client_id'));
-        $redirectUri = route('oauth.callback', ['platform' => 'linkedin']);
+        $customScopes = config('services.linkedin.scopes');
+        if (is_string($customScopes) && trim($customScopes) !== '') {
+            return array_values(array_unique(
+                preg_split('/[\s,]+/', trim($customScopes), -1, PREG_SPLIT_NO_EMPTY) ?: []
+            ));
+        }
 
         $scopes = [
             'openid',
@@ -37,9 +41,19 @@ class LinkedInOAuthService implements OAuthProviderInterface, ProfileDiscoveryIn
 
         // Community Management API scopes require LinkedIn App Review; opt-in via .env
         if (filter_var(config('services.linkedin.org_scopes', false), FILTER_VALIDATE_BOOLEAN)) {
+            $scopes[] = 'rw_organization_admin';
             $scopes[] = 'w_organization_social';
             $scopes[] = 'r_organization_social';
         }
+
+        return array_values(array_unique($scopes));
+    }
+
+    public function getAuthorizationUrl(OAuthTransaction $transaction): string
+    {
+        $clientId = config('services.linkedin.client_id', env('LINKEDIN_CLIENT_ID', 'mock_linkedin_client_id'));
+        $redirectUri = route('oauth.callback', ['platform' => 'linkedin']);
+        $scopes = $this->getConfiguredScopes();
 
         $params = [
             'response_type' => 'code',
@@ -56,7 +70,7 @@ class LinkedInOAuthService implements OAuthProviderInterface, ProfileDiscoveryIn
     {
         $clientId = config('services.linkedin.client_id', env('LINKEDIN_CLIENT_ID', 'mock_linkedin_client_id'));
         $clientSecret = config('services.linkedin.client_secret', env('LINKEDIN_CLIENT_SECRET', 'mock_linkedin_secret'));
-        $redirectUri = route('oauth.callback', ['platform' => 'linkedin']);
+        $redirectUri = $transaction->redirect_url ?? route('oauth.callback', ['platform' => 'linkedin']);
 
         // Offline / testing mock response
         if (app()->environment('testing') && !config('services.linkedin.live_oauth', false)) {
@@ -86,19 +100,21 @@ class LinkedInOAuthService implements OAuthProviderInterface, ProfileDiscoveryIn
 
         $data = $response->json();
         $accessToken = $data['access_token'];
+        $grantedScopes = array_values(array_filter(
+            preg_split('/[\s,]+/', trim((string) ($data['scope'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: $this->getConfiguredScopes()
+        ));
 
-        // Fetch User Info
-        $userResponse = Http::withToken($accessToken)->get('https://api.linkedin.com/v2/userinfo');
-        $userData = $userResponse->json() ?? [];
+        // Fetch Member Identity (supports OpenID /v2/userinfo and Community-only /v2/me fallback)
+        $identity = $this->fetchMemberIdentity($accessToken);
 
         return new OAuthTokenDTO(
             accessToken: $accessToken,
             refreshToken: $data['refresh_token'] ?? null,
             expiresAt: isset($data['expires_in']) ? now()->addSeconds((int)$data['expires_in']) : now()->addDays(60),
-            scopes: explode(' ', $data['scope'] ?? 'w_member_social'),
-            accountId: $userData['sub'] ?? 'unknown_linkedin_user',
-            accountName: $userData['name'] ?? 'LinkedIn Member',
-            accountEmail: $userData['email'] ?? null,
+            scopes: $grantedScopes,
+            accountId: $identity['id'] ?? 'unknown_linkedin_user',
+            accountName: $identity['name'] ?? 'LinkedIn Member',
+            accountEmail: $identity['email'] ?? null,
             raw: $data
         );
     }
@@ -184,60 +200,77 @@ class LinkedInOAuthService implements OAuthProviderInterface, ProfileDiscoveryIn
         $profiles = [];
 
         try {
-            // 1. Personal Profile via OpenID UserInfo
-            $userResponse = Http::withToken($accessToken)->get('https://api.linkedin.com/v2/userinfo');
-            if ($userResponse->successful()) {
-                $user = $userResponse->json();
-                $personUrn = "urn:li:person:{$user['sub']}";
-                $profiles[] = new DiscoveredProfileDTO(
-                    platform: SocialPlatform::LINKEDIN->value,
-                    profileId: $personUrn,
-                    name: ($user['name'] ?? 'LinkedIn User') . ' (Personal Profile)',
-                    username: strtolower(str_replace(' ', '', $user['name'] ?? 'linkedinuser')),
-                    avatarUrl: $user['picture'] ?? null,
-                    accessToken: $accessToken,
-                    capabilities: [
-                        'supports_text' => true,
-                        'supports_images' => true,
-                        'supports_video' => true,
-                        'supports_scheduling' => true,
-                    ],
-                    metadata: ['account_type' => 'personal']
-                );
-            }
+            $scopes = $token->scopes ?? [];
+            $canPostPersonal = empty($scopes) || in_array('w_member_social', $scopes, true);
+            $canDiscoverOrgs = empty($scopes) || !empty(array_intersect($scopes, [
+                'rw_organization_admin',
+                'w_organization_social',
+                'r_organization_social',
+            ]));
 
-            // 2. Organization Company Pages
-            $orgResponse = Http::withToken($accessToken)
-                ->get("{$this->apiBase}/organizationalEntityAcls?q=roleAssignee&state=APPROVED");
-
-            if ($orgResponse->successful()) {
-                $elements = $orgResponse->json('elements') ?? [];
-                foreach ($elements as $el) {
-                    $orgUrn = $el['organizationalTarget'] ?? null;
-                    if (!$orgUrn) continue;
-
-                    // Fetch Org Name
-                    $orgId = str_replace('urn:li:organization:', '', $orgUrn);
-                    $detailsResponse = Http::withToken($accessToken)
-                        ->get("{$this->apiBase}/organizations/{$orgId}");
-
-                    $orgName = $detailsResponse->json('localizedName') ?? "LinkedIn Company Page ({$orgId})";
-
+            // 1. Personal Profile (only when member posting scope is granted)
+            if ($canPostPersonal) {
+                $identity = $this->fetchMemberIdentity($accessToken);
+                if (!empty($identity['id'])) {
+                    $personUrn = str_starts_with($identity['id'], 'urn:li:person:')
+                        ? $identity['id']
+                        : "urn:li:person:{$identity['id']}";
+                    $memberName = $identity['name'] ?? 'LinkedIn User';
                     $profiles[] = new DiscoveredProfileDTO(
                         platform: SocialPlatform::LINKEDIN->value,
-                        profileId: $orgUrn,
-                        name: $orgName . ' (Company Page)',
+                        profileId: $personUrn,
+                        name: $memberName . ' (Personal Profile)',
+                        username: strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $memberName) ?: 'linkedinuser'),
+                        avatarUrl: $identity['picture'] ?? null,
                         accessToken: $accessToken,
                         capabilities: [
                             'supports_text' => true,
                             'supports_images' => true,
                             'supports_video' => true,
                             'supports_scheduling' => true,
-                            'supports_comments' => true,
-                            'supports_analytics' => true,
                         ],
-                        metadata: ['account_type' => 'organization']
+                        metadata: ['account_type' => 'personal']
                     );
+                }
+            }
+
+            // 2. Organization Company Pages
+            if ($canDiscoverOrgs) {
+                $orgResponse = Http::withToken($accessToken)
+                    ->get("{$this->apiBase}/organizationalEntityAcls?q=roleAssignee&state=APPROVED");
+
+                if ($orgResponse->successful()) {
+                    $elements = $orgResponse->json('elements') ?? [];
+                    foreach ($elements as $el) {
+                        $orgUrn = $el['organizationalTarget'] ?? null;
+                        if (!$orgUrn) continue;
+
+                        // Fetch Org Name
+                        $orgId = str_replace('urn:li:organization:', '', $orgUrn);
+                        $detailsResponse = Http::withToken($accessToken)
+                            ->get("{$this->apiBase}/organizations/{$orgId}");
+
+                        $orgName = $detailsResponse->json('localizedName') ?? "LinkedIn Company Page ({$orgId})";
+                        $vanityName = $detailsResponse->json('vanityName');
+
+                        $profiles[] = new DiscoveredProfileDTO(
+                            platform: SocialPlatform::LINKEDIN->value,
+                            profileId: $orgUrn,
+                            name: $orgName . ' (Company Page)',
+                            username: $vanityName ?: null,
+                            profileUrl: $vanityName ? "https://www.linkedin.com/company/{$vanityName}" : null,
+                            accessToken: $accessToken,
+                            capabilities: [
+                                'supports_text' => true,
+                                'supports_images' => true,
+                                'supports_video' => true,
+                                'supports_scheduling' => true,
+                                'supports_comments' => true,
+                                'supports_analytics' => true,
+                            ],
+                            metadata: ['account_type' => 'organization']
+                        );
+                    }
                 }
             }
         } catch (Exception $e) {
@@ -245,5 +278,39 @@ class LinkedInOAuthService implements OAuthProviderInterface, ProfileDiscoveryIn
         }
 
         return $profiles;
+    }
+
+    /**
+     * Resolve member ID/name across OpenID Connect (/v2/userinfo) and Community Management (/v2/me).
+     */
+    private function fetchMemberIdentity(string $accessToken): array
+    {
+        $userResponse = Http::withToken($accessToken)->get('https://api.linkedin.com/v2/userinfo');
+        if ($userResponse->successful()) {
+            $userData = $userResponse->json() ?? [];
+            if (!empty($userData['sub'])) {
+                return [
+                    'id' => $userData['sub'],
+                    'name' => $userData['name'] ?? 'LinkedIn Member',
+                    'email' => $userData['email'] ?? null,
+                    'picture' => $userData['picture'] ?? null,
+                ];
+            }
+        }
+
+        $meResponse = Http::withToken($accessToken)->get("{$this->apiBase}/me");
+        if ($meResponse->successful()) {
+            $meData = $meResponse->json() ?? [];
+            $fullName = trim(($meData['localizedFirstName'] ?? '') . ' ' . ($meData['localizedLastName'] ?? ''));
+
+            return [
+                'id' => $meData['id'] ?? null,
+                'name' => $fullName !== '' ? $fullName : 'LinkedIn Member',
+                'email' => null,
+                'picture' => null,
+            ];
+        }
+
+        return [];
     }
 }

@@ -19,6 +19,7 @@ use App\Services\Social\YouTube\YouTubeQuotaTrackerService;
 use App\Services\Tenancy\WorkspaceManagerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -84,6 +85,67 @@ class LinkedInYouTubeGoogleBusinessIntegrationTest extends TestCase
         $this->assertEquals(SocialPlatform::LINKEDIN->value, $discoveredProfiles[0]->platform);
         $this->assertEquals('urn:li:person:mock_linkedin_user_123', $discoveredProfiles[0]->profileId);
         $this->assertEquals('urn:li:organization:mock_company_987654', $discoveredProfiles[1]->profileId);
+    }
+
+    public function test_linkedin_configurable_scopes_and_community_management_fallback(): void
+    {
+        $oauthService = app(LinkedInOAuthService::class);
+        $transaction = OAuthTransaction::create([
+            'workspace_id' => $this->workspace->id,
+            'user_id' => $this->user->id,
+            'platform' => SocialPlatform::LINKEDIN->value,
+            'state_token' => Str::random(40),
+            'code_verifier' => Str::random(64),
+            'redirect_url' => 'https://socialhubpost.com/oauth/callback/linkedin',
+            'expires_at' => now()->addMinutes(10),
+        ]);
+
+        // 1. Default + org_scopes appends organization scopes
+        config(['services.linkedin.org_scopes' => true, 'services.linkedin.scopes' => null]);
+        $orgAuthUrl = $oauthService->getAuthorizationUrl($transaction);
+        $this->assertStringContainsString('rw_organization_admin', $orgAuthUrl);
+        $this->assertStringContainsString('w_organization_social', $orgAuthUrl);
+        $this->assertStringContainsString('r_organization_social', $orgAuthUrl);
+
+        // 2. Explicit LINKEDIN_SCOPES overrides defaults (for dedicated Community Management app)
+        config(['services.linkedin.scopes' => 'r_basicprofile rw_organization_admin w_organization_social r_organization_social']);
+        $customAuthUrl = $oauthService->getAuthorizationUrl($transaction);
+        $this->assertStringContainsString('rw_organization_admin', $customAuthUrl);
+        $this->assertStringNotContainsString('openid', $customAuthUrl);
+
+        // 3. Live fallback handles /v2/me + org pages when /v2/userinfo is unavailable
+        config(['services.linkedin.live_oauth' => true]);
+        Http::fake([
+            'https://www.linkedin.com/oauth/v2/accessToken' => Http::response([
+                'access_token' => 'live_cm_token',
+                'expires_in' => 5184000,
+                'scope' => 'r_basicprofile rw_organization_admin w_organization_social r_organization_social',
+            ], 200),
+            'https://api.linkedin.com/v2/userinfo' => Http::response(['message' => 'Not enough permissions'], 403),
+            'https://api.linkedin.com/v2/me' => Http::response([
+                'id' => 'member_abc',
+                'localizedFirstName' => 'Test',
+                'localizedLastName' => 'Owner',
+            ], 200),
+            'https://api.linkedin.com/v2/organizationalEntityAcls*' => Http::response([
+                'elements' => [['organizationalTarget' => 'urn:li:organization:555001']],
+            ], 200),
+            'https://api.linkedin.com/v2/organizations/555001' => Http::response([
+                'localizedName' => 'Public Brand Co',
+                'vanityName' => 'public-brand-co',
+            ], 200),
+        ]);
+
+        $tokenDto = $oauthService->handleCallback('live_code_456', $transaction);
+        $this->assertEquals('member_abc', $tokenDto->accountId);
+        $this->assertEquals('Test Owner', $tokenDto->accountName);
+
+        $profiles = $oauthService->discoverProfiles($tokenDto);
+        // Personal profile omitted without w_member_social; company page discovered cleanly
+        $this->assertCount(1, $profiles);
+        $this->assertEquals('urn:li:organization:555001', $profiles[0]->profileId);
+        $this->assertEquals('Public Brand Co (Company Page)', $profiles[0]->name);
+        $this->assertEquals('https://www.linkedin.com/company/public-brand-co', $profiles[0]->profileUrl);
     }
 
     public function test_linkedin_publishing_service(): void

@@ -45,6 +45,7 @@ return [
         'client_secret' => env('LINKEDIN_CLIENT_SECRET'),
         'redirect' => env('LINKEDIN_REDIRECT_URI', env('APP_URL', 'http://localhost:8000') . '/oauth/callback/linkedin'),
         'org_scopes' => env('LINKEDIN_ORG_SCOPES', false),
+        'scopes' => env('LINKEDIN_SCOPES'),
         'api_version' => env('LINKEDIN_API_VERSION'),
     ],
 
