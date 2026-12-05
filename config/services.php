@@ -72,4 +72,12 @@ return [
         'domain_verify' => env('PINTEREST_DOMAIN_VERIFY'),
     ],
 
+    'tiktok' => [
+        'client_key' => env('TIKTOK_CLIENT_KEY'),
+        'client_secret' => env('TIKTOK_CLIENT_SECRET'),
+        'redirect' => env('TIKTOK_REDIRECT_URI', env('APP_URL', 'http://localhost:8000') . '/oauth/callback/tiktok'),
+        'scopes' => env('TIKTOK_SCOPES', 'user.info.basic,video.publish'),
+        'api_base' => env('TIKTOK_API_BASE', 'https://open.tiktokapis.com/v2'),
+    ],
+
 ];

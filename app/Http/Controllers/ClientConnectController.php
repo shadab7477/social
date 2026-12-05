@@ -50,6 +50,7 @@ class ClientConnectController extends Controller
             SocialPlatform::YOUTUBE,
             SocialPlatform::GOOGLE_BUSINESS => config('services.google.client_id', env('GOOGLE_CLIENT_ID')),
             SocialPlatform::PINTEREST => config('services.pinterest.client_id', env('PINTEREST_CLIENT_ID')),
+            SocialPlatform::TIKTOK => config('services.tiktok.client_key', env('TIKTOK_CLIENT_KEY')),
             default => null,
         };
 

@@ -50,6 +50,7 @@ class SocialOAuthController extends Controller
             SocialPlatform::YOUTUBE,
             SocialPlatform::GOOGLE_BUSINESS => config('services.google.client_id', env('GOOGLE_CLIENT_ID')),
             SocialPlatform::PINTEREST => config('services.pinterest.client_id', env('PINTEREST_CLIENT_ID')),
+            SocialPlatform::TIKTOK => config('services.tiktok.client_key', env('TIKTOK_CLIENT_KEY')),
             default => null,
         };
 
@@ -59,6 +60,7 @@ class SocialOAuthController extends Controller
                 SocialPlatform::LINKEDIN => 'LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET',
                 SocialPlatform::YOUTUBE, SocialPlatform::GOOGLE_BUSINESS => 'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET',
                 SocialPlatform::PINTEREST => 'PINTEREST_CLIENT_ID and PINTEREST_CLIENT_SECRET',
+                SocialPlatform::TIKTOK => 'TIKTOK_CLIENT_KEY and TIKTOK_CLIENT_SECRET',
                 default => 'API credentials',
             };
 
