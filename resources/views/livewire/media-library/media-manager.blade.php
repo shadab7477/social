@@ -1,21 +1,16 @@
 <div>
-    <!-- Header -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-        <div>
-            <h4 class="fw-bold text-dark mb-1">
-                <i class="bi bi-images text-primary me-2"></i>Media Library
-            </h4>
-            <p class="text-muted small mb-0">
-                Upload and organize your social media photos, videos, and branding assets with Cloudflare R2 / S3 storage.
-            </p>
-        </div>
+    <!-- Action Bar -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <p class="text-muted small mb-0">
+            Upload and organize images, videos, and brand assets.
+        </p>
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <button wire:click="$set('showFolderModal', true)" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2">
-                <i class="bi bi-folder-plus"></i>
+            <button wire:click="$set('showFolderModal', true)" class="btn btn-white bg-white border rounded-pill btn-sm px-3 d-inline-flex align-items-center gap-1 fw-semibold">
+                <i class="bi bi-folder-plus" aria-hidden="true"></i>
                 <span>New Folder</span>
             </button>
-            <label class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2 mb-0 cursor-pointer">
-                <i class="bi bi-cloud-arrow-up"></i>
+            <label class="btn btn-dark btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1 mb-0 cursor-pointer fw-semibold">
+                <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
                 <span>Upload Assets</span>
                 <input type="file" wire:model="uploads" class="d-none" multiple accept="image/*,video/*,application/pdf">
             </label>
@@ -76,12 +71,12 @@
     @endif
 
     <!-- Media Assets Grid -->
-    <div class="card border-0 shadow-sm">
+    <div class="card border shadow-sm">
         <div class="card-body p-3">
             @if ($assets->count() > 0)
                 <div class="row g-2 g-sm-3">
                     @foreach ($assets as $asset)
-                        <div class="col-xl-3 col-lg-4 col-md-6 col-6">
+                        <div class="col-xl-2 col-lg-3 col-md-4 col-6">
                             <div class="card h-100 border overflow-hidden shadow-xs post-preview-card">
                                 <!-- Media Thumbnail Preview -->
                                 <div class="position-relative bg-dark d-flex align-items-center justify-content-center media-thumb-box">

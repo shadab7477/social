@@ -1,12 +1,12 @@
 <div class="content-calendar-wrapper">
     <!-- Top Action & Filter Bar -->
-    <div class="card-frosted p-3 p-md-4 mb-4">
-        <div class="row g-3 align-items-center">
+    <div class="card-frosted p-3 mb-3">
+        <div class="row g-2 align-items-center">
             <div class="col-lg-4">
-                <h4 class="mb-0 fw-bold d-flex align-items-center text-dark" style="letter-spacing: -0.02em;">
-                    <i class="bi bi-calendar3 me-2 text-dark"></i> Content Calendar
-                </h4>
-                <small class="text-muted">Interactive schedule, queue timeline & publishing manager</small>
+                <h2 class="h6 mb-0 fw-bold d-flex align-items-center text-dark">
+                    <i class="bi bi-calendar3 me-2 text-dark" aria-hidden="true"></i> Content Calendar
+                </h2>
+                <small class="text-muted">Schedule, drag-and-drop reschedule, &amp; manage posts</small>
             </div>
 
             <div class="col-lg-8">

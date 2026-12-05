@@ -2,30 +2,30 @@
     <style>
         .recur-wrapper {
             display: flex;
-            gap: 1.5rem;
-            min-height: calc(100dvh - 120px);
+            gap: 1rem;
+            min-height: calc(100dvh - 110px);
         }
 
         /* Middle Sub-Sidebar (Social Profiles) */
         .recur-profiles-col {
-            width: 310px;
+            width: 256px;
             flex-shrink: 0;
             background: #ffffff;
-            border-radius: 18px;
-            border: 1px solid #eef2f6;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-            padding: 1.25rem 1rem;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
+            padding: 0.9rem 0.8rem;
             display: flex;
             flex-direction: column;
-            gap: 1rem;
+            gap: 0.75rem;
         }
 
         .recur-menu-item {
             display: flex;
             align-items: center;
-            gap: 0.85rem;
-            padding: 0.75rem 0.85rem;
-            border-radius: 12px;
+            gap: 0.65rem;
+            padding: 0.5rem 0.65rem;
+            border-radius: 10px;
             cursor: pointer;
             text-decoration: none;
             color: #334155;
@@ -46,26 +46,26 @@
         }
 
         .recur-menu-icon {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.1rem;
+            font-size: 0.95rem;
         }
 
         .recur-profile-card {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0.75rem;
-            border-radius: 14px;
+            padding: 0.55rem 0.65rem;
+            border-radius: 10px;
             border: 1px solid #f1f5f9;
             background: #ffffff;
             cursor: pointer;
             transition: all 0.15s ease;
-            margin-bottom: 0.5rem;
+            margin-bottom: 0.4rem;
         }
 
         .recur-profile-card:hover {
@@ -121,55 +121,55 @@
             min-width: 0;
             display: flex;
             flex-direction: column;
-            gap: 1.5rem;
+            gap: 1rem;
         }
 
         /* Profile Header Banner */
         .recur-banner-card {
             background: #ffffff;
-            border-radius: 18px;
-            border: 1px solid #eef2f6;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-            padding: 1.25rem 1.5rem;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+            padding: 0.9rem 1.15rem;
             display: flex;
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
-            gap: 1rem;
+            gap: 0.75rem;
         }
 
         /* Metric Cards */
         .recur-metric-box {
             background: #ffffff;
-            border-radius: 18px;
-            border: 1px solid #eef2f6;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
-            padding: 1.35rem 1.5rem;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.02);
+            padding: 0.9rem 1rem;
             height: 100%;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
 
         .recur-metric-box:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+            border-color: #cbd5e1;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
         }
 
         .metric-icon-pill {
             display: inline-flex;
             align-items: center;
-            gap: 0.4rem;
-            font-size: 0.82rem;
+            gap: 0.35rem;
+            font-size: 0.78rem;
             color: #64748b;
             font-weight: 500;
         }
 
         .metric-big-num {
-            font-size: clamp(1.35rem, 1.1rem + 1.2vw, 2rem);
+            font-size: clamp(1.15rem, 1rem + 0.65vw, 1.48rem);
             font-weight: 800;
             color: #0f172a;
             line-height: 1.2;
-            margin-top: 0.6rem;
-            margin-bottom: 0.4rem;
+            margin-top: 0.4rem;
+            margin-bottom: 0.25rem;
             word-break: break-word;
         }
 

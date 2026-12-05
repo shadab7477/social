@@ -152,37 +152,37 @@
     </div>
 
     <!-- Available Platforms Grid -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <h2 class="h5 fw-bold text-dark mb-0">Connect a Platform</h2>
-        <span class="text-muted small">Use the share icon on any card to send a direct client invite</span>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <h2 class="h6 fw-bold text-dark mb-0">Connect a Platform</h2>
+        <span class="text-muted small">Use the share icon to send a direct client invite</span>
     </div>
-    <div class="row g-3">
+    <div class="row g-2 g-sm-3">
         @foreach ($allPlatforms as $platform)
             @php
                 $connectedCount = $platformCounts[$platform->value] ?? 0;
                 $isOAuthReady = in_array($platform->value, ['facebook', 'instagram', 'linkedin', 'youtube', 'google_business', 'pinterest'], true);
             @endphp
-            <div class="col-xl-4 col-md-6">
-                <div class="card-frosted h-100 p-3 p-sm-4 d-flex flex-column">
-                    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
-                        <div class="d-flex align-items-center gap-3 min-w-0">
+            <div class="col-xl-3 col-lg-4 col-md-6">
+                <div class="card-frosted h-100 p-3 d-flex flex-column">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
                             <span class="platform-icon {{ $platform->cssClass() }} flex-shrink-0">
                                 <i class="bi {{ $platform->icon() }}" aria-hidden="true"></i>
                             </span>
                             <div class="min-w-0">
-                                <h3 class="h6 fw-bold mb-0 text-dark text-truncate">{{ $platform->label() }}</h3>
+                                <h3 class="small fw-bold mb-0 text-dark text-truncate">{{ $platform->label() }}</h3>
                                 @if ($connectedCount > 0)
-                                    <span class="badge bg-success-subtle text-success rounded-pill px-2 py-0 fw-semibold" style="font-size: 0.72rem;">
+                                    <span class="badge bg-success-subtle text-success rounded-pill px-2 py-0 fw-semibold" style="font-size: 0.68rem;">
                                         <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>{{ $connectedCount }} Connected
                                     </span>
                                 @else
-                                    <span class="text-muted" style="font-size: 0.75rem;">Not connected</span>
+                                    <span class="text-muted" style="font-size: 0.72rem;">Not connected</span>
                                 @endif
                             </div>
                         </div>
                     </div>
 
-                    <p class="text-muted small mb-4 flex-grow-1">
+                    <p class="text-muted small mb-3 flex-grow-1" style="font-size: 0.78rem; line-height: 1.4;">
                         @switch($platform->value)
                             @case('facebook') Publish posts, photos, videos &amp; Reels to Facebook Pages. @break
                             @case('instagram') Schedule single posts, carousels &amp; Reels to Business accounts. @break
