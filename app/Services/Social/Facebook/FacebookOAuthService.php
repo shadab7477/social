@@ -142,70 +142,239 @@ class FacebookOAuthService implements SocialProviderInterface, OAuthProviderInte
 
     public function discoverProfiles(OAuthTokenDTO $token): array
     {
-        $profiles = [];
-        $nextUrl = "https://graph.facebook.com/{$this->graphVersion}/me/accounts";
+        $profilesByKey = [];
+        $primaryError = null;
+
+        try {
+            $pages = $this->fetchPaginatedEdge($token->accessToken, 'me/accounts', $this->pageDiscoveryFields());
+            foreach ($pages as $page) {
+                $this->appendPageAndLinkedInstagram($profilesByKey, $page, $token->accessToken);
+            }
+        } catch (Exception $e) {
+            $primaryError = $e;
+        }
+
+        // Business Integration System User tokens ("<App> System User") expose business-assigned
+        // pages and Instagram accounts via me/assigned_pages and me/assigned_instagram_accounts.
+        foreach (['me/assigned_pages'] as $secondaryPageEdge) {
+            try {
+                $assignedPages = $this->fetchPaginatedEdge($token->accessToken, $secondaryPageEdge, $this->pageDiscoveryFields());
+                foreach ($assignedPages as $page) {
+                    $this->appendPageAndLinkedInstagram($profilesByKey, $page, $token->accessToken);
+                }
+            } catch (Exception $e) {
+                Log::info("Meta {$secondaryPageEdge} fallback skipped", ['error' => $e->getMessage()]);
+            }
+        }
+
+        try {
+            $assignedIgAccounts = $this->fetchPaginatedEdge(
+                $token->accessToken,
+                'me/assigned_instagram_accounts',
+                'id,username,name,profile_picture_url'
+            );
+            foreach ($assignedIgAccounts as $ig) {
+                $this->appendStandaloneInstagram($profilesByKey, $ig, $token->accessToken);
+            }
+        } catch (Exception $e) {
+            Log::info('Meta me/assigned_instagram_accounts fallback skipped', ['error' => $e->getMessage()]);
+        }
+
+        // Last resort for Business Login configs where granular_scopes contain selected target_ids
+        // even when edge listings return empty.
+        if (empty($profilesByKey) && !empty($this->appId) && !empty($this->appSecret)) {
+            $this->discoverFromTokenGranularScopes($profilesByKey, $token->accessToken);
+        }
+
+        if (empty($profilesByKey) && $primaryError !== null) {
+            throw $primaryError;
+        }
+
+        return array_values($profilesByKey);
+    }
+
+    protected function pageDiscoveryFields(): string
+    {
+        return 'id,name,category,access_token,picture.type(large),instagram_business_account{id,username,name,profile_picture_url},connected_instagram_account{id,username,profile_picture_url}';
+    }
+
+    /**
+     * Fetch all paginated items from a Meta Graph edge.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function fetchPaginatedEdge(string $accessToken, string $edge, string $fields): array
+    {
+        $items = [];
+        $nextUrl = "https://graph.facebook.com/{$this->graphVersion}/{$edge}";
         $queryParams = [
-            'fields' => 'id,name,category,access_token,picture.type(large),instagram_business_account{id,username,name,profile_picture_url},connected_instagram_account{id,username,profile_picture_url}',
+            'fields' => $fields,
             'limit' => 100,
         ];
 
         do {
-            $accountsResponse = $queryParams !== null
-                ? Http::withToken($token->accessToken)->get($nextUrl, $queryParams)
-                : Http::withToken($token->accessToken)->get($nextUrl);
+            $response = $queryParams !== null
+                ? Http::withToken($accessToken)->get($nextUrl, $queryParams)
+                : Http::withToken($accessToken)->get($nextUrl);
 
-            if (!$accountsResponse->successful()) {
-                $errorMsg = $accountsResponse->json('error.message') ?? 'Failed to fetch manageable Facebook Pages from Meta Graph API.';
-                Log::warning('Meta me/accounts profile discovery failed', [
-                    'status' => $accountsResponse->status(),
+            if (!$response->successful()) {
+                $errorMsg = $response->json('error.message') ?? "Failed to fetch {$edge} from Meta Graph API.";
+                Log::warning("Meta {$edge} profile discovery failed", [
+                    'status' => $response->status(),
                     'error' => $errorMsg,
                 ]);
                 throw new Exception("Meta Graph API error: {$errorMsg}");
             }
 
-            $pages = $accountsResponse->json('data') ?? [];
-
-            foreach ($pages as $page) {
-                $profiles[] = new DiscoveredProfileDTO(
-                    platform: SocialPlatform::FACEBOOK->value,
-                    profileId: (string) $page['id'],
-                    name: (string) $page['name'],
-                    username: null,
-                    avatarUrl: $page['picture']['data']['url'] ?? null,
-                    profileUrl: "https://facebook.com/{$page['id']}",
-                    accessToken: $page['access_token'] ?? null,
-                    capabilities: PlatformCapabilityRegistry::getCapabilities(SocialPlatform::FACEBOOK),
-                    metadata: [
-                        'category' => $page['category'] ?? 'General',
-                    ]
-                );
-
-                // Discover linked Instagram Professional Account (either Business or Creator link)
-                $ig = $page['instagram_business_account'] ?? $page['connected_instagram_account'] ?? null;
-                if (!empty($ig) && !empty($ig['id'])) {
-                    $igUsername = (string) ($ig['username'] ?? '');
-                    $profiles[] = new DiscoveredProfileDTO(
-                        platform: SocialPlatform::INSTAGRAM->value,
-                        profileId: (string) $ig['id'],
-                        name: (string) ($igUsername ?: ($ig['name'] ?? $page['name'])),
-                        username: $igUsername,
-                        avatarUrl: $ig['profile_picture_url'] ?? $page['picture']['data']['url'] ?? null,
-                        profileUrl: $igUsername ? "https://instagram.com/{$igUsername}" : null,
-                        accessToken: $page['access_token'] ?? null,
-                        capabilities: PlatformCapabilityRegistry::getCapabilities(SocialPlatform::INSTAGRAM),
-                        metadata: [
-                            'linked_facebook_page_id' => $page['id'],
-                            'linked_facebook_page_name' => $page['name'],
-                        ]
-                    );
+            foreach (($response->json('data') ?? []) as $row) {
+                if (is_array($row)) {
+                    $items[] = $row;
                 }
             }
 
-            $nextUrl = $accountsResponse->json('paging.next');
+            $nextUrl = $response->json('paging.next');
             $queryParams = null;
         } while (!empty($nextUrl));
 
-        return $profiles;
+        return $items;
+    }
+
+    /**
+     * Append a Facebook Page and its linked Instagram Business/Creator account without duplicates.
+     */
+    protected function appendPageAndLinkedInstagram(array &$profilesByKey, array $page, string $fallbackUserToken): void
+    {
+        $pageId = (string) ($page['id'] ?? '');
+        if ($pageId === '') {
+            return;
+        }
+
+        $pageAccessToken = !empty($page['access_token']) ? (string) $page['access_token'] : $fallbackUserToken;
+        $fbKey = "facebook:{$pageId}";
+
+        if (!isset($profilesByKey[$fbKey])) {
+            $profilesByKey[$fbKey] = new DiscoveredProfileDTO(
+                platform: SocialPlatform::FACEBOOK->value,
+                profileId: $pageId,
+                name: (string) ($page['name'] ?? 'Facebook Page'),
+                username: null,
+                avatarUrl: $page['picture']['data']['url'] ?? null,
+                profileUrl: "https://facebook.com/{$pageId}",
+                accessToken: $pageAccessToken,
+                capabilities: PlatformCapabilityRegistry::getCapabilities(SocialPlatform::FACEBOOK),
+                metadata: [
+                    'category' => $page['category'] ?? 'General',
+                ]
+            );
+        }
+
+        $ig = $page['instagram_business_account'] ?? $page['connected_instagram_account'] ?? null;
+        if (!empty($ig) && !empty($ig['id'])) {
+            $this->appendStandaloneInstagram(
+                $profilesByKey,
+                $ig,
+                $pageAccessToken,
+                $page['picture']['data']['url'] ?? null,
+                [
+                    'linked_facebook_page_id' => $pageId,
+                    'linked_facebook_page_name' => $page['name'] ?? null,
+                ]
+            );
+        }
+    }
+
+    /**
+     * Append an Instagram Business/Creator account without duplicates.
+     */
+    protected function appendStandaloneInstagram(
+        array &$profilesByKey,
+        array $ig,
+        string $accessToken,
+        ?string $fallbackAvatar = null,
+        array $extraMetadata = []
+    ): void {
+        $igId = (string) ($ig['id'] ?? '');
+        if ($igId === '') {
+            return;
+        }
+
+        $igKey = "instagram:{$igId}";
+        if (isset($profilesByKey[$igKey])) {
+            return;
+        }
+
+        $igUsername = (string) ($ig['username'] ?? '');
+        $profilesByKey[$igKey] = new DiscoveredProfileDTO(
+            platform: SocialPlatform::INSTAGRAM->value,
+            profileId: $igId,
+            name: (string) ($igUsername ?: ($ig['name'] ?? 'Instagram Account')),
+            username: $igUsername,
+            avatarUrl: $ig['profile_picture_url'] ?? $fallbackAvatar,
+            profileUrl: $igUsername ? "https://instagram.com/{$igUsername}" : null,
+            accessToken: $accessToken,
+            capabilities: PlatformCapabilityRegistry::getCapabilities(SocialPlatform::INSTAGRAM),
+            metadata: $extraMetadata
+        );
+    }
+
+    /**
+     * Inspect debug_token granular_scopes and hydrate any explicitly granted Page/Instagram target IDs.
+     */
+    protected function discoverFromTokenGranularScopes(array &$profilesByKey, string $userOrSystemToken): void
+    {
+        try {
+            $debugResponse = Http::get("https://graph.facebook.com/{$this->graphVersion}/debug_token", [
+                'input_token' => $userOrSystemToken,
+                'access_token' => "{$this->appId}|{$this->appSecret}",
+            ]);
+
+            if (!$debugResponse->successful()) {
+                return;
+            }
+
+            $granularScopes = $debugResponse->json('data.granular_scopes') ?? [];
+            $pageIds = [];
+            $igIds = [];
+
+            foreach ($granularScopes as $scopeEntry) {
+                $scopeName = (string) ($scopeEntry['scope'] ?? '');
+                $targetIds = $scopeEntry['target_ids'] ?? [];
+                if (empty($targetIds) || !is_array($targetIds)) {
+                    continue;
+                }
+
+                if (str_starts_with($scopeName, 'pages_')) {
+                    $pageIds = array_merge($pageIds, $targetIds);
+                } elseif (str_starts_with($scopeName, 'instagram_')) {
+                    $igIds = array_merge($igIds, $targetIds);
+                }
+            }
+
+            foreach (array_unique($pageIds) as $pageId) {
+                $pageRes = Http::withToken($userOrSystemToken)->get(
+                    "https://graph.facebook.com/{$this->graphVersion}/{$pageId}",
+                    ['fields' => $this->pageDiscoveryFields()]
+                );
+                if ($pageRes->successful() && is_array($pageRes->json())) {
+                    $this->appendPageAndLinkedInstagram($profilesByKey, $pageRes->json(), $userOrSystemToken);
+                }
+            }
+
+            foreach (array_unique($igIds) as $igId) {
+                if (isset($profilesByKey["instagram:{$igId}"])) {
+                    continue;
+                }
+                $igRes = Http::withToken($userOrSystemToken)->get(
+                    "https://graph.facebook.com/{$this->graphVersion}/{$igId}",
+                    ['fields' => 'id,username,name,profile_picture_url']
+                );
+                if ($igRes->successful() && is_array($igRes->json())) {
+                    $this->appendStandaloneInstagram($profilesByKey, $igRes->json(), $userOrSystemToken);
+                }
+            }
+        } catch (Exception $e) {
+            Log::info('Meta debug_token granular_scopes fallback skipped', ['error' => $e->getMessage()]);
+        }
     }
 }
 

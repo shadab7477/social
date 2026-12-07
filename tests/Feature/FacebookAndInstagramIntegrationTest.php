@@ -7,7 +7,9 @@ use App\Models\SocialConnection;
 use App\Models\SocialProfile;
 use App\Models\User;
 use App\Models\WebhookEvent;
+use App\Services\Social\DTOs\OAuthTokenDTO;
 use App\Services\Social\DTOs\PublishingPayloadDTO;
+use App\Services\Social\Facebook\FacebookOAuthService;
 use App\Services\Social\Facebook\FacebookPublishingService;
 use App\Services\Social\Instagram\InstagramPublishingService;
 use App\Services\Tenancy\WorkspaceManagerService;
@@ -384,6 +386,97 @@ class FacebookAndInstagramIntegrationTest extends TestCase
         $this->get('/data-deletion')->assertStatus(200)->assertSee('socialhubpost.com');
         $this->get('/webhooks/meta/deauthorize')->assertStatus(200)->assertJson(['status' => 'active']);
         $this->get('/webhooks/meta/data-deletion')->assertRedirect(route('legal.deletion'));
+    }
+
+    /**
+     * Test System User discovery falls back to assigned_pages and assigned_instagram_accounts when me/accounts is empty.
+     */
+    public function test_facebook_system_user_discovers_assigned_pages_and_instagram_accounts(): void
+    {
+        Http::fake([
+            'https://graph.facebook.com/v20.0/me/accounts*' => Http::response(['data' => []], 200),
+            'https://graph.facebook.com/v20.0/me/assigned_pages*' => Http::response([
+                'data' => [
+                    [
+                        'id' => 'assigned_page_101',
+                        'name' => 'Assigned Agency Page',
+                        'category' => 'Marketing Agency',
+                        'access_token' => 'assigned_page_token',
+                        'instagram_business_account' => [
+                            'id' => 'linked_ig_202',
+                            'username' => 'agency_ig',
+                            'name' => 'Agency IG',
+                        ],
+                    ],
+                ],
+            ], 200),
+            'https://graph.facebook.com/v20.0/me/assigned_instagram_accounts*' => Http::response([
+                'data' => [
+                    [
+                        'id' => 'direct_ig_303',
+                        'username' => 'direct_brand_ig',
+                        'name' => 'Direct Brand IG',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $service = new FacebookOAuthService();
+        $profiles = $service->discoverProfiles(new OAuthTokenDTO(
+            accessToken: 'system_user_token_xyz',
+            expiresAt: now()->addDays(60),
+            scopes: ['pages_show_list', 'instagram_basic'],
+            accountId: 'sys_1',
+            accountName: 'SocialHubPost System User'
+        ));
+
+        $this->assertCount(3, $profiles);
+        $this->assertEquals('assigned_page_101', $profiles[0]->profileId);
+        $this->assertEquals(SocialPlatform::FACEBOOK->value, $profiles[0]->platform);
+        $this->assertEquals('linked_ig_202', $profiles[1]->profileId);
+        $this->assertEquals(SocialPlatform::INSTAGRAM->value, $profiles[1]->platform);
+        $this->assertEquals('direct_ig_303', $profiles[2]->profileId);
+        $this->assertEquals(SocialPlatform::INSTAGRAM->value, $profiles[2]->platform);
+    }
+
+    /**
+     * Test granular_scopes debug_token fallback hydrates explicitly authorized pages when edges are empty.
+     */
+    public function test_facebook_granular_scopes_fallback_discovers_target_pages(): void
+    {
+        config()->set('services.facebook.client_id', '1981237436636385');
+        config()->set('services.facebook.client_secret', 'secret_abc');
+
+        Http::fake([
+            'https://graph.facebook.com/v20.0/me/accounts*' => Http::response(['data' => []], 200),
+            'https://graph.facebook.com/v20.0/me/assigned_pages*' => Http::response(['data' => []], 200),
+            'https://graph.facebook.com/v20.0/me/assigned_instagram_accounts*' => Http::response(['data' => []], 200),
+            'https://graph.facebook.com/v20.0/debug_token*' => Http::response([
+                'data' => [
+                    'granular_scopes' => [
+                        ['scope' => 'pages_show_list', 'target_ids' => ['target_page_777']],
+                    ],
+                ],
+            ], 200),
+            'https://graph.facebook.com/v20.0/target_page_777*' => Http::response([
+                'id' => 'target_page_777',
+                'name' => 'Granular Scope Page',
+                'access_token' => 'granular_page_token',
+            ], 200),
+        ]);
+
+        $service = new FacebookOAuthService();
+        $profiles = $service->discoverProfiles(new OAuthTokenDTO(
+            accessToken: 'system_user_token_xyz',
+            expiresAt: now()->addDays(60),
+            scopes: ['pages_show_list'],
+            accountId: 'sys_1',
+            accountName: 'SocialHubPost System User'
+        ));
+
+        $this->assertCount(1, $profiles);
+        $this->assertEquals('target_page_777', $profiles[0]->profileId);
+        $this->assertEquals('Granular Scope Page', $profiles[0]->name);
     }
 }
 
