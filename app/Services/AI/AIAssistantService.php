@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 class AIAssistantService
 {
     protected ?string $apiKey = null;
-    protected string $model = 'llama-3.3-70b-versatile';
+    protected string $model = 'openai/gpt-oss-120b';
     protected string $endpoint = 'https://api.groq.com/openai/v1/chat/completions';
     protected bool $usedFallback = false;
     protected ?string $lastError = null;
@@ -25,7 +25,7 @@ class AIAssistantService
 
         if (!empty($groqKey) || str_starts_with((string) $openaiKey, 'gsk_')) {
             $this->apiKey = $groqKey ?: $openaiKey;
-            $this->model = config('services.groq.model', 'llama-3.3-70b-versatile');
+            $this->model = config('services.groq.model', 'openai/gpt-oss-120b');
             $this->endpoint = 'https://api.groq.com/openai/v1/chat/completions';
         } else {
             $this->apiKey = $openaiKey;
@@ -222,7 +222,7 @@ class AIAssistantService
                 'type' => 'openai_compatible',
                 'label' => 'Groq',
                 'api_key' => $groqKey,
-                'model' => (string) (config('services.groq.model') ?: 'llama-3.3-70b-versatile'),
+                'model' => (string) (config('services.groq.model') ?: 'openai/gpt-oss-120b'),
                 'endpoint' => 'https://api.groq.com/openai/v1/chat/completions',
             ];
         }
@@ -234,7 +234,7 @@ class AIAssistantService
                 'label' => $isGroqToken ? 'Groq' : 'OpenAI',
                 'api_key' => $openaiKey,
                 'model' => $isGroqToken
-                    ? (string) (config('services.groq.model') ?: 'llama-3.3-70b-versatile')
+                    ? (string) (config('services.groq.model') ?: 'openai/gpt-oss-120b')
                     : (string) (config('services.openai.model') ?: 'gpt-4o-mini'),
                 'endpoint' => $isGroqToken
                     ? 'https://api.groq.com/openai/v1/chat/completions'
