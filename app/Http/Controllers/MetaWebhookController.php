@@ -2,8 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ConnectionStatus;
+use App\Models\Scopes\TenantScope;
+use App\Models\SocialConnection;
+use App\Models\SocialProfile;
 use App\Models\WebhookEvent;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 class MetaWebhookController extends Controller
 {
@@ -16,8 +22,8 @@ class MetaWebhookController extends Controller
         $token = $request->query('hub_verify_token', $request->query('hub.verify_token'));
         $challenge = $request->query('hub_challenge', $request->query('hub.challenge'));
 
-        $expectedToken = config('services.facebook.verify_token') 
-            ?: (env('META_WEBHOOK_VERIFY_TOKEN') ?: 'socialpilotx_meta_secret_token');
+        $expectedToken = config('services.facebook.verify_token')
+            ?: (env('META_WEBHOOK_VERIFY_TOKEN') ?: 'postsync_meta_verify_2026');
 
         if ($mode === 'subscribe' && $token === $expectedToken) {
             return response($challenge, 200)->header('Content-Type', 'text/plain');
@@ -77,22 +83,19 @@ class MetaWebhookController extends Controller
     public function dataDeletion(Request $request)
     {
         $signedRequest = $request->input('signed_request');
-        $confirmationCode = 'DEL_' . strtoupper(\Illuminate\Support\Str::random(12));
+        $confirmationCode = 'DEL_' . strtoupper(Str::random(12));
 
         if (!empty($signedRequest)) {
-            $data = $this->parseSignedRequest($signedRequest);
+            $data = $this->parseSignedRequest((string) $signedRequest);
             $userId = $data['user_id'] ?? null;
 
             if ($userId) {
-                // Delete or revoke any connected social connections/profiles for this Meta User ID
-                \App\Models\SocialConnection::where('account_id', (string)$userId)
-                    ->orWhere('account_id', 'like', "%{$userId}%")
-                    ->delete();
+                $this->revokeMetaConnectionsForUser((string) $userId, true);
             }
         }
 
         // Cache confirmation code for status page lookup (for 90 days)
-        \Illuminate\Support\Facades\Cache::put(
+        Cache::put(
             "meta_deletion_{$confirmationCode}",
             [
                 'status' => 'completed',
@@ -108,6 +111,69 @@ class MetaWebhookController extends Controller
             'url' => $statusUrl,
             'confirmation_code' => $confirmationCode,
         ]);
+    }
+
+    /**
+     * Handle Meta App Deauthorize Callback (POST).
+     * Invoked by Meta when a user removes SocialHubPost from Facebook Apps & Websites / Business Integrations.
+     */
+    public function deauthorize(Request $request)
+    {
+        $signedRequest = $request->input('signed_request');
+
+        if (!empty($signedRequest)) {
+            $data = $this->parseSignedRequest((string) $signedRequest);
+            $userId = $data['user_id'] ?? null;
+
+            if ($userId) {
+                $this->revokeMetaConnectionsForUser((string) $userId, false);
+            }
+        }
+
+        return response()->json([
+            'status' => 'deauthorized',
+        ]);
+    }
+
+    /**
+     * Revoke or permanently delete Meta connections and child profiles for a Meta user ID.
+     */
+    protected function revokeMetaConnectionsForUser(string $userId, bool $forcePurge = false): void
+    {
+        $query = SocialConnection::withoutGlobalScope(TenantScope::class)
+            ->when($forcePurge, fn ($q) => $q->withTrashed())
+            ->whereIn('platform', ['facebook', 'instagram'])
+            ->where(function ($query) use ($userId) {
+                $query->where('account_id', $userId)
+                    ->orWhere('account_id', 'like', "%{$userId}%");
+            });
+
+        $connections = $query->get();
+
+        foreach ($connections as $connection) {
+            $profilesQuery = SocialProfile::withoutGlobalScope(TenantScope::class)
+                ->where('connection_id', $connection->id);
+
+            if ($forcePurge) {
+                $profilesQuery->delete();
+                $connection->forceDelete();
+                continue;
+            }
+
+            $profilesQuery->update([
+                'is_active' => false,
+                'publishing_enabled' => false,
+                'access_token' => null,
+            ]);
+
+            $connection->update([
+                'status' => ConnectionStatus::DISCONNECTED,
+                'access_token' => 'revoked',
+                'refresh_token' => null,
+                'last_error_message' => 'Disconnected via Meta app deauthorization callback.',
+            ]);
+            $connection->delete();
+        }
     }
 
     /**
@@ -143,6 +209,11 @@ class MetaWebhookController extends Controller
 
     protected function base64UrlDecode(string $input): string
     {
-        return base64_decode(strtr($input, '-_', '+/'));
+        $remainder = strlen($input) % 4;
+        if ($remainder > 0) {
+            $input .= str_repeat('=', 4 - $remainder);
+        }
+
+        return base64_decode(strtr($input, '-_', '+/')) ?: '';
     }
 }

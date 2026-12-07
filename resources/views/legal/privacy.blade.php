@@ -41,14 +41,29 @@
                     </ul>
                 </div>
 
-                <h5 class="fw-bold text-dark mt-4">5. How You Can Revoke Access to Google & Social Accounts</h5>
+                <h5 class="fw-bold text-dark mt-4">5. Meta (Facebook & Instagram) Platform Data Use & App Permissions</h5>
+                <div class="p-4 bg-light rounded-3 border my-3">
+                    <h6 class="fw-bold text-dark mb-2"><i class="bi bi-meta text-primary me-2"></i>Meta Platform Terms & Data Handling Disclosure</h6>
+                    <p class="small mb-2">
+                        SocialHubPost integrates with the official Meta Graph API and Facebook Login for Business in compliance with the <a href="https://developers.facebook.com/terms/" target="_blank" class="text-decoration-underline text-primary">Meta Platform Terms</a> and Developer Policies.
+                    </p>
+                    <ul class="small mb-0">
+                        <li><strong>Permissions Requested:</strong> <code>public_profile</code>, <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, <code>instagram_basic</code>, <code>instagram_content_publish</code>, and <code>business_management</code> (when authorized via Facebook Login for Business).</li>
+                        <li><strong>Purpose of Access:</strong> Used strictly to let workspace owners and authorized clients connect Facebook Pages and Instagram Business/Creator accounts, schedule and publish user-initiated content, reply to comments/messages inside Social Inbox, and view page/post engagement analytics.</li>
+                        <li><strong>No Sale or Ad Targeting:</strong> Meta Platform Data is never sold, shared with unauthorized third parties, or used for profiling/advertising outside the user's workspace.</li>
+                        <li><strong>Deauthorization & Automated Deletion:</strong> Users can revoke access inside SocialHubPost (<a href="https://socialhubpost.com/social-accounts">Social Accounts</a>) or directly via Facebook <em>Settings &gt; Business Integrations</em>, which triggers our automated deauthorization and data deletion webhooks (<code>/webhooks/meta/deauthorize</code> and <code>/webhooks/meta/data-deletion</code>).</li>
+                    </ul>
+                </div>
+
+                <h5 class="fw-bold text-dark mt-4">6. How You Can Revoke Access to Google, Meta & Social Accounts</h5>
                 <p>You have continuous and complete control over your authorized connections:</p>
                 <ul>
                     <li><strong>Inside SocialHubPost:</strong> You can disconnect any connected social account or YouTube channel at any time from your <a href="https://socialhubpost.com/social-accounts">Social Accounts Settings</a> page, which immediately deletes all stored OAuth tokens from our database.</li>
                     <li><strong>Directly via Google Security:</strong> You can revoke SocialHubPost's access to your Google account at any time by visiting the official <a href="https://myaccount.google.com/permissions" target="_blank" class="text-decoration-underline text-primary">Google Third-Party Apps & Services Permissions Page</a>.</li>
+                    <li><strong>Directly via Meta / Facebook:</strong> You can remove SocialHubPost anytime from your Facebook <em>Settings &amp; Privacy &gt; Settings &gt; Business Integrations</em> or follow our <a href="{{ route('legal.deletion') }}">Data Deletion Instructions</a>.</li>
                 </ul>
 
-                <h5 class="fw-bold text-dark mt-4">6. Data Retention, Security & Deletion</h5>
+                <h5 class="fw-bold text-dark mt-4">7. Data Retention, Security & Deletion</h5>
                 <p>We retain your account data and scheduled posts only as long as your workspace account is active:</p>
                 <ul>
                     <li>All data transmitted between your browser, our servers, and third-party APIs is protected using modern Transport Layer Security (TLS 1.3 / HTTPS).</li>
@@ -56,7 +71,7 @@
                     <li>To request complete, permanent deletion of your account and all associated data, follow our <a href="{{ route('legal.deletion') }}">User Data Deletion Instructions</a> or submit a request directly through Meta's automated data deletion callback.</li>
                 </ul>
 
-                <h5 class="fw-bold text-dark mt-4">7. Contact Information</h5>
+                <h5 class="fw-bold text-dark mt-4">8. Contact Information</h5>
                 <p>For any privacy, compliance, or security inquiries regarding SocialHubPost, please contact our Data Protection and Compliance Team:</p>
                 <div class="p-3 bg-light rounded-3 border my-3">
                     <strong>SocialHubPost Compliance Team</strong><br>

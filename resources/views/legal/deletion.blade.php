@@ -27,7 +27,7 @@
                 <ol>
                     <li>Log in to your Facebook profile and navigate to <strong>Settings & Privacy > Settings</strong>.</li>
                     <li>Scroll down to the <strong>Permissions</strong> section and click on <strong>Apps and Websites</strong> (or <strong>Business Integrations</strong>).</li>
-                    <li>Find <strong>socialconnect</strong> (or <strong>SocialHubPost</strong>) in your active apps list.</li>
+                    <li>Find <strong>SocialHubPost</strong> in your active apps / Business Integrations list.</li>
                     <li>Click <strong>Remove</strong>.</li>
                     <li>Optionally check <em>"Delete posts, videos or events that SocialHubPost posted on your timeline"</em> and confirm the removal.</li>
                 </ol>

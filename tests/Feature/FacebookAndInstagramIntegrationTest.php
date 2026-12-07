@@ -316,13 +316,74 @@ class FacebookAndInstagramIntegrationTest extends TestCase
     }
 
     /**
+     * Test signed Meta Data Deletion and Deauthorize callbacks purge/disconnect user connections.
+     */
+    public function test_meta_signed_deauthorize_and_data_deletion_purge_connections(): void
+    {
+        config()->set('services.facebook.client_secret', 'test_meta_secret_123');
+
+        $connection = \App\Models\SocialConnection::create([
+            'workspace_id' => $this->workspace->id,
+            'platform' => SocialPlatform::FACEBOOK,
+            'account_id' => 'meta_user_987654321',
+            'account_name' => 'Sample Business User',
+            'access_token' => 'secret_user_token',
+            'scopes' => ['pages_show_list', 'instagram_content_publish'],
+            'status' => \App\Enums\ConnectionStatus::CONNECTED,
+        ]);
+
+        $profile = SocialProfile::create([
+            'workspace_id' => $this->workspace->id,
+            'connection_id' => $connection->id,
+            'platform' => SocialPlatform::FACEBOOK,
+            'profile_id' => 'page_555444333',
+            'name' => 'Sample Page',
+            'access_token' => 'secret_page_token',
+            'capabilities' => ['text', 'image'],
+            'is_active' => true,
+            'publishing_enabled' => true,
+        ]);
+
+        $payload = rtrim(strtr(base64_encode(json_encode([
+            'algorithm' => 'HMAC-SHA256',
+            'user_id' => 'meta_user_987654321',
+        ])), '+/', '-_'), '=');
+        $sig = rtrim(strtr(base64_encode(hash_hmac('sha256', $payload, 'test_meta_secret_123', true)), '+/', '-_'), '=');
+        $signedRequest = "{$sig}.{$payload}";
+
+        // 1. Deauthorize callback soft-disconnects and disables child profiles
+        $deauth = $this->postJson('/webhooks/meta/deauthorize', [
+            'signed_request' => $signedRequest,
+        ]);
+        $deauth->assertStatus(200)->assertJson(['status' => 'deauthorized']);
+
+        $this->assertSoftDeleted('social_connections', ['id' => $connection->id]);
+        $this->assertFalse((bool) $profile->fresh()->is_active);
+
+        // 2. Data deletion callback permanently purges the connection & profile
+        $delete = $this->postJson('/webhooks/meta/data-deletion', [
+            'signed_request' => $signedRequest,
+        ]);
+        $delete->assertStatus(200)->assertJsonStructure(['url', 'confirmation_code']);
+
+        $this->assertDatabaseMissing('social_connections', ['id' => $connection->id]);
+        $this->assertDatabaseMissing('social_profiles', ['id' => $profile->id]);
+    }
+
+    /**
      * Test Meta Legal Pages (Privacy Policy, Terms of Service, Data Deletion Instructions).
      */
     public function test_meta_legal_compliance_pages(): void
     {
-        $this->get('/privacy-policy')->assertStatus(200)->assertSee('socialhubpost.com');
+        $this->get('/privacy-policy')
+            ->assertStatus(200)
+            ->assertSee('socialhubpost.com')
+            ->assertSee('instagram_content_publish')
+            ->assertSee('pages_manage_posts');
         $this->get('/terms')->assertStatus(200)->assertSee('socialhubpost.com');
         $this->get('/data-deletion')->assertStatus(200)->assertSee('socialhubpost.com');
+        $this->get('/webhooks/meta/deauthorize')->assertStatus(200)->assertJson(['status' => 'active']);
+        $this->get('/webhooks/meta/data-deletion')->assertRedirect(route('legal.deletion'));
     }
 }
 
