@@ -59,6 +59,7 @@ class PostComposer extends Component
     public string $aiPromptTopic = '';
     public string $aiTone = 'engaging'; // 'engaging', 'professional', 'humorous', 'urgent', 'educational'
     public string $aiGeneratedResult = '';
+    public ?string $aiWarning = null;
     public string $aiTargetMode = 'base'; // 'base' or numeric profileId
 
     public function mount()
@@ -486,6 +487,7 @@ class PostComposer extends Component
     {
         $this->aiTargetMode = $target;
         $this->aiGeneratedResult = '';
+        $this->aiWarning = null;
         if ($target === 'base' && !empty($this->baseCaption)) {
             $this->aiPromptTopic = $this->baseCaption;
         } elseif ($target !== 'base' && !empty($this->customCaptions[(int)$target])) {
@@ -502,6 +504,7 @@ class PostComposer extends Component
     public function generateAiContent(\App\Services\AI\AIAssistantService $aiService): void
     {
         $workspace = auth()->user()->activeWorkspace() ?? app('current_workspace');
+        $this->aiWarning = null;
 
         if ($this->aiAction === 'caption') {
             $this->aiGeneratedResult = $aiService->generateCaption(
@@ -521,6 +524,10 @@ class PostComposer extends Component
                 $this->aiPromptTopic ?: $this->baseCaption
             );
             $this->aiGeneratedResult = implode(' ', $tags);
+        }
+
+        if ($aiService->usedFallback() && $aiService->getLastError()) {
+            $this->aiWarning = 'Live AI unavailable (' . $aiService->getLastError() . '). Showing offline template — update GROQ_API_KEY, GEMINI_API_KEY, or OPENAI_API_KEY in .env.';
         }
     }
 

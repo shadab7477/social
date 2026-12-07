@@ -11,9 +11,12 @@ use Illuminate\Support\Str;
 
 class AIAssistantService
 {
-    protected ?string $apiKey;
-    protected string $model;
-    protected string $endpoint;
+    protected ?string $apiKey = null;
+    protected string $model = 'llama-3.3-70b-versatile';
+    protected string $endpoint = 'https://api.groq.com/openai/v1/chat/completions';
+    protected bool $usedFallback = false;
+    protected ?string $lastError = null;
+    protected bool $forceLiveInTesting = false;
 
     public function __construct()
     {
@@ -22,13 +25,29 @@ class AIAssistantService
 
         if (!empty($groqKey) || str_starts_with((string) $openaiKey, 'gsk_')) {
             $this->apiKey = $groqKey ?: $openaiKey;
-            $this->model = config('services.groq.model', 'openai/gpt-oss-120b');
+            $this->model = config('services.groq.model', 'llama-3.3-70b-versatile');
             $this->endpoint = 'https://api.groq.com/openai/v1/chat/completions';
         } else {
             $this->apiKey = $openaiKey;
             $this->model = config('services.openai.model', 'gpt-4o-mini');
             $this->endpoint = 'https://api.openai.com/v1/chat/completions';
         }
+    }
+
+    public function usedFallback(): bool
+    {
+        return $this->usedFallback;
+    }
+
+    public function getLastError(): ?string
+    {
+        return $this->lastError;
+    }
+
+    public function forceLiveInTesting(bool $enable = true): self
+    {
+        $this->forceLiveInTesting = $enable;
+        return $this;
     }
 
     /**
@@ -149,37 +168,135 @@ class AIAssistantService
     }
 
     /**
-     * Dispatch HTTP request to OpenAI or execute deterministic fallback.
+     * Dispatch HTTP request to configured AI providers (Groq -> OpenAI -> Gemini) or execute fallback.
      */
     protected function callAiOrFallback(string $prompt, callable $fallback): string
     {
-        if (empty($this->apiKey) || app()->environment('testing')) {
+        $this->usedFallback = false;
+        $this->lastError = null;
+
+        if (app()->environment('testing') && !$this->forceLiveInTesting) {
             return $fallback();
         }
 
-        try {
-            $response = Http::withToken($this->apiKey)
-                ->timeout(20)
-                ->post($this->endpoint, [
-                    'model' => $this->model,
-                    'messages' => [
-                        ['role' => 'system', 'content' => 'You are an expert social media copywriter and growth marketer.'],
-                        ['role' => 'user', 'content' => $prompt],
-                    ],
-                    'temperature' => 0.7,
-                ]);
+        $providers = $this->resolveConfiguredProviders();
+        if (empty($providers)) {
+            $this->usedFallback = true;
+            $this->lastError = 'No AI API key is configured (GROQ_API_KEY, OPENAI_API_KEY, or GEMINI_API_KEY).';
+            return $fallback();
+        }
 
-            if ($response->successful()) {
-                return trim($response->json('choices.0.message.content') ?? '');
+        foreach ($providers as $provider) {
+            try {
+                $content = $provider['type'] === 'gemini'
+                    ? $this->callGemini($provider['api_key'], $provider['model'], $prompt)
+                    : $this->callOpenAiCompatible($provider['endpoint'], $provider['api_key'], $provider['model'], $prompt);
+
+                if ($content !== '') {
+                    return $content;
+                }
+            } catch (Exception $e) {
+                $this->lastError = "{$provider['label']}: {$e->getMessage()}";
+                Log::warning("AI provider {$provider['label']} failed: " . $e->getMessage());
             }
-
-            Log::warning("OpenAI API call returned error: " . $response->body());
-            return $fallback();
-
-        } catch (Exception $e) {
-            Log::error("OpenAI API exception: " . $e->getMessage());
-            return $fallback();
         }
+
+        $this->usedFallback = true;
+        return $fallback();
+    }
+
+    /**
+     * Build ordered list of configured AI providers.
+     *
+     * @return array<int, array<string, string>>
+     */
+    protected function resolveConfiguredProviders(): array
+    {
+        $providers = [];
+        $groqKey = trim((string) (config('services.groq.api_key') ?: env('GROQ_API_KEY')));
+        $openaiKey = trim((string) (config('services.openai.api_key') ?: env('OPENAI_API_KEY')));
+        $geminiKey = trim((string) (config('services.gemini.api_key') ?: env('GEMINI_API_KEY')));
+
+        if ($groqKey !== '') {
+            $providers[] = [
+                'type' => 'openai_compatible',
+                'label' => 'Groq',
+                'api_key' => $groqKey,
+                'model' => (string) (config('services.groq.model') ?: 'llama-3.3-70b-versatile'),
+                'endpoint' => 'https://api.groq.com/openai/v1/chat/completions',
+            ];
+        }
+
+        if ($openaiKey !== '') {
+            $isGroqToken = str_starts_with($openaiKey, 'gsk_');
+            $providers[] = [
+                'type' => 'openai_compatible',
+                'label' => $isGroqToken ? 'Groq' : 'OpenAI',
+                'api_key' => $openaiKey,
+                'model' => $isGroqToken
+                    ? (string) (config('services.groq.model') ?: 'llama-3.3-70b-versatile')
+                    : (string) (config('services.openai.model') ?: 'gpt-4o-mini'),
+                'endpoint' => $isGroqToken
+                    ? 'https://api.groq.com/openai/v1/chat/completions'
+                    : 'https://api.openai.com/v1/chat/completions',
+            ];
+        }
+
+        if ($geminiKey !== '') {
+            $providers[] = [
+                'type' => 'gemini',
+                'label' => 'Gemini',
+                'api_key' => $geminiKey,
+                'model' => (string) (config('services.gemini.model') ?: 'gemini-2.5-flash'),
+                'endpoint' => '',
+            ];
+        }
+
+        return $providers;
+    }
+
+    protected function callOpenAiCompatible(string $endpoint, string $apiKey, string $model, string $prompt): string
+    {
+        $response = Http::withToken($apiKey)
+            ->timeout(20)
+            ->post($endpoint, [
+                'model' => $model,
+                'messages' => [
+                    ['role' => 'system', 'content' => 'You are an expert social media copywriter and growth marketer. Write ready-to-publish copy with no meta commentary.'],
+                    ['role' => 'user', 'content' => $prompt],
+                ],
+                'temperature' => 0.7,
+            ]);
+
+        if (!$response->successful()) {
+            $msg = $response->json('error.message') ?? ("HTTP {$response->status()}");
+            throw new Exception($msg);
+        }
+
+        return trim((string) ($response->json('choices.0.message.content') ?? ''));
+    }
+
+    protected function callGemini(string $apiKey, string $model, string $prompt): string
+    {
+        $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
+        $response = Http::timeout(20)->post($url, [
+            'systemInstruction' => [
+                'parts' => [['text' => 'You are an expert social media copywriter and growth marketer. Write ready-to-publish copy with no meta commentary.']],
+            ],
+            'contents' => [
+                ['parts' => [['text' => $prompt]]],
+            ],
+            'generationConfig' => [
+                'temperature' => 0.7,
+            ],
+        ]);
+
+        if (!$response->successful()) {
+            $msg = $response->json('error.message') ?? ("HTTP {$response->status()}");
+            throw new Exception($msg);
+        }
+
+        return trim((string) ($response->json('candidates.0.content.parts.0.text') ?? ''));
     }
 }
 

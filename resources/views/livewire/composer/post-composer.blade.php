@@ -750,14 +750,21 @@
                                 </button>
                             </div>
 
+                            @if (!empty($aiWarning))
+                                <div class="col-12 mt-2">
+                                    <div class="alert alert-warning border-0 py-2 px-3 small mb-0 d-flex align-items-start gap-2">
+                                        <i class="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0"></i>
+                                        <span>{{ $aiWarning }}</span>
+                                    </div>
+                                </div>
+                            @endif
+
                             @if (!empty($aiGeneratedResult))
                                 <div class="col-12 mt-3 pt-3 border-top">
                                     <label class="form-label small fw-bold text-success d-flex align-items-center gap-1">
                                         <i class="bi bi-check-circle-fill"></i> Generated Copy Preview:
                                     </label>
-                                    <div class="p-3 bg-light rounded text-dark fs-6 border" style="white-space: pre-wrap; max-height: 200px; overflow-y: auto;">
-                                        {{ $aiGeneratedResult }}
-                                    </div>
+                                    <div class="p-3 bg-light rounded text-dark fs-6 border text-start" style="white-space: pre-wrap; max-height: 200px; overflow-y: auto;">{{ trim($aiGeneratedResult) }}</div>
                                 </div>
                             @endif
                         </div>

@@ -14,6 +14,7 @@ use App\Models\Workspace;
 use App\Models\WorkspaceMember;
 use App\Services\AI\AIAssistantService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -145,6 +146,38 @@ class AIAssistantTest extends TestCase
             ->assertNotSet('aiGeneratedResult', '')
             ->call('applyAiResult')
             ->assertSet('showAiModal', false);
+    }
+
+    public function test_live_ai_falls_back_from_invalid_groq_to_gemini_and_reports_errors(): void
+    {
+        config()->set('services.groq.api_key', 'gsk_invalid');
+        config()->set('services.groq.model', 'llama-3.3-70b-versatile');
+        config()->set('services.gemini.api_key', 'AIza_valid_key');
+        config()->set('services.gemini.model', 'gemini-2.5-flash');
+
+        Http::fake([
+            'https://api.groq.com/*' => Http::response(['error' => ['message' => 'Invalid API Key']], 401),
+            'https://generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [
+                    ['content' => ['parts' => [['text' => 'Fresh brewed perfection starts here! #coffee']]]],
+                ],
+            ], 200),
+        ]);
+
+        $service = (new AIAssistantService())->forceLiveInTesting(true);
+        $caption = $service->generateCaption($this->workspace, 'Morning Coffee', 'engaging');
+
+        $this->assertFalse($service->usedFallback());
+        $this->assertEquals('Fresh brewed perfection starts here! #coffee', $caption);
+
+        // Now test when all configured providers fail with 401
+        config()->set('services.gemini.api_key', '');
+        $failingService = (new AIAssistantService())->forceLiveInTesting(true);
+        $fallbackCaption = $failingService->generateCaption($this->workspace, 'Morning Coffee', 'engaging');
+
+        $this->assertTrue($failingService->usedFallback());
+        $this->assertStringContainsString('Invalid API Key', (string) $failingService->getLastError());
+        $this->assertStringContainsString('Morning Coffee', $fallbackCaption);
     }
 }
 
