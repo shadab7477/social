@@ -155,7 +155,8 @@ class FacebookOAuthService implements SocialProviderInterface, OAuthProviderInte
         }
 
         // Business Integration System User tokens ("<App> System User") expose business-assigned
-        // pages and Instagram accounts via me/assigned_pages and me/assigned_instagram_accounts.
+        // pages and Instagram accounts via me/assigned_pages, me/assigned_instagram_accounts,
+        // and business portfolio owned/client edges.
         foreach (['me/assigned_pages'] as $secondaryPageEdge) {
             try {
                 $assignedPages = $this->fetchPaginatedEdge($token->accessToken, $secondaryPageEdge, $this->pageDiscoveryFields());
@@ -178,6 +179,10 @@ class FacebookOAuthService implements SocialProviderInterface, OAuthProviderInte
             }
         } catch (Exception $e) {
             Log::info('Meta me/assigned_instagram_accounts fallback skipped', ['error' => $e->getMessage()]);
+        }
+
+        if (empty($profilesByKey)) {
+            $this->discoverFromBusinessPortfolios($profilesByKey, $token->accessToken);
         }
 
         // Last resort for Business Login configs where granular_scopes contain selected target_ids
@@ -315,6 +320,48 @@ class FacebookOAuthService implements SocialProviderInterface, OAuthProviderInte
             capabilities: PlatformCapabilityRegistry::getCapabilities(SocialPlatform::INSTAGRAM),
             metadata: $extraMetadata
         );
+    }
+
+    /**
+     * Fallback: discover owned_pages, client_pages, and owned_instagram_accounts via Business Portfolios.
+     */
+    protected function discoverFromBusinessPortfolios(array &$profilesByKey, string $accessToken): void
+    {
+        try {
+            $businesses = $this->fetchPaginatedEdge($accessToken, 'me/businesses', 'id,name');
+            foreach ($businesses as $business) {
+                $bizId = (string) ($business['id'] ?? '');
+                if ($bizId === '') {
+                    continue;
+                }
+
+                foreach (["{$bizId}/owned_pages", "{$bizId}/client_pages"] as $edge) {
+                    try {
+                        $pages = $this->fetchPaginatedEdge($accessToken, $edge, $this->pageDiscoveryFields());
+                        foreach ($pages as $page) {
+                            $this->appendPageAndLinkedInstagram($profilesByKey, $page, $accessToken);
+                        }
+                    } catch (Exception) {
+                        // Ignore inaccessible business edges
+                    }
+                }
+
+                try {
+                    $igAccounts = $this->fetchPaginatedEdge(
+                        $accessToken,
+                        "{$bizId}/owned_instagram_accounts",
+                        'id,username,name,profile_picture_url'
+                    );
+                    foreach ($igAccounts as $ig) {
+                        $this->appendStandaloneInstagram($profilesByKey, $ig, $accessToken);
+                    }
+                } catch (Exception) {
+                    // Ignore inaccessible IG edges
+                }
+            }
+        } catch (Exception $e) {
+            Log::info('Meta me/businesses fallback skipped', ['error' => $e->getMessage()]);
+        }
     }
 
     /**
