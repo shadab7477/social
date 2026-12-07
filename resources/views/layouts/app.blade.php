@@ -34,7 +34,7 @@
                         </div>
                     </div>
                 </div>
-                <button class="btn-close d-lg-none" type="button" onclick="closeMobileSidebar()" aria-label="Close navigation menu"></button>
+                <button class="btn-close btn-close-white d-lg-none" type="button" onclick="closeMobileSidebar()" aria-label="Close navigation menu"></button>
             </div>
 
             @php
@@ -46,16 +46,16 @@
             @if(!$isClientViewer)
                 <div class="px-3 pt-1 pb-2">
                     <div class="dropdown">
-                        <button class="btn btn-sm w-100 text-start d-flex align-items-center justify-content-between p-2 rounded-3 border bg-light text-dark" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.8rem;">
+                        <button class="btn btn-sm w-100 text-start d-flex align-items-center justify-content-between p-2 rounded-3 sidebar-workspace-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.78rem;">
                             <div class="d-flex align-items-center gap-2 text-truncate">
                                 <span class="pulse-online"></span>
                                 <div class="text-truncate">
-                                    <div class="text-dark small fw-bold text-truncate" style="max-width: 135px;">
+                                    <div class="text-white small fw-semibold text-truncate" style="max-width: 135px;">
                                         {{ session('active_workspace_name', 'Workspace') }}
                                     </div>
                                 </div>
                             </div>
-                            <i class="bi bi-chevron-expand text-muted small"></i>
+                            <i class="bi bi-chevron-expand text-white-50 small"></i>
                         </button>
                         <ul class="dropdown-menu shadow border-0 p-2" style="min-width: 220px; border-radius: 16px;">
                             <li class="dropdown-header text-uppercase small text-muted fw-bold">Switch Workspace</li>
@@ -85,9 +85,9 @@
                 </div>
             @else
                 <div class="px-3 pt-1 pb-2">
-                    <div class="p-2 border bg-light rounded-3 d-flex align-items-center gap-2">
+                    <div class="p-2 sidebar-workspace-btn rounded-3 d-flex align-items-center gap-2">
                         <span class="badge bg-primary rounded-pill">Client Portal</span>
-                        <span class="small fw-semibold text-dark text-truncate">{{ session('active_workspace_name', 'Brand') }}</span>
+                        <span class="small fw-semibold text-white text-truncate">{{ session('active_workspace_name', 'Brand') }}</span>
                     </div>
                 </div>
             @endif
@@ -205,20 +205,20 @@
             </div>
 
             <div class="sidebar-footer">
-                <div class="d-flex align-items-center justify-content-between p-2 rounded-4 bg-light border">
+                <div class="d-flex align-items-center justify-content-between p-2 sidebar-user-card">
                     <div class="d-flex align-items-center gap-2 text-truncate">
-                        <div class="avatar text-white rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 34px; height: 34px; font-size: 0.82rem; background: #111827;">
+                        <div class="avatar text-white rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 32px; height: 32px; font-size: 0.78rem; background: linear-gradient(135deg, #4f46e5, #7c3aed);">
                             {{ substr(auth()->user()->name ?? 'U', 0, 1) }}
                         </div>
-                        <div class="text-truncate" style="max-width: 120px;">
-                            <div class="fw-bold text-dark text-truncate small">{{ auth()->user()->name ?? 'User' }}</div>
-                            <div class="text-muted text-truncate" style="font-size: 0.7rem;">{{ auth()->user()->email ?? 'user@socialhubpost.com' }}</div>
+                        <div class="text-truncate" style="max-width: 118px;">
+                            <div class="fw-semibold text-white text-truncate small">{{ auth()->user()->name ?? 'User' }}</div>
+                            <div class="text-white-50 text-truncate" style="font-size: 0.68rem;">{{ auth()->user()->email ?? 'user@socialhubpost.com' }}</div>
                         </div>
                     </div>
                     <form method="POST" action="{{ route('logout') }}" class="m-0">
                         @csrf
-                        <button type="submit" class="btn btn-sm btn-link text-muted p-1 text-decoration-none" title="Sign Out">
-                            <i class="bi bi-box-arrow-right fs-6"></i>
+                        <button type="submit" class="btn btn-sm btn-link text-white-50 p-1 text-decoration-none" title="Sign Out" aria-label="Sign Out">
+                            <i class="bi bi-box-arrow-right fs-6" aria-hidden="true"></i>
                         </button>
                     </form>
                 </div>

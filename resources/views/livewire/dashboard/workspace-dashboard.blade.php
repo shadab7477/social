@@ -2,91 +2,91 @@
     <div class="row g-4">
         <!-- Main Column (Left / Center, 8 cols) -->
         <div class="col-xl-8 col-lg-7">
-            <!-- Section 1: Clean Quick-Action Banner -->
-            <div class="card-frosted p-3 mb-3">
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                    <div class="d-flex align-items-center gap-3 min-w-0">
-                        <div class="icon-chip {{ $totalConnectedProfiles > 0 ? 'chip-emerald' : 'chip-indigo' }}" style="width: 36px; height: 36px; font-size: 0.95rem;">
-                            <i class="bi {{ $totalConnectedProfiles > 0 ? 'bi-lightning-charge-fill' : 'bi-plug-fill' }}" aria-hidden="true"></i>
-                        </div>
-                        <div class="min-w-0">
-                            @if ($totalConnectedProfiles > 0)
-                                <h2 class="h6 fw-bold text-dark mb-0">
-                                    {{ $totalConnectedProfiles }} {{ $totalConnectedProfiles === 1 ? 'Channel' : 'Channels' }} Ready to Publish
-                                </h2>
-                                <p class="text-muted small mb-0">
-                                    @if ($nextScheduledVariant && $nextScheduledVariant->scheduled_at)
-                                        Next post scheduled {{ $nextScheduledVariant->scheduled_at->diffForHumans() }} ({{ $workspace->timezone ?? 'Asia/Kolkata' }}).
-                                    @else
-                                        Schedule or publish once across your connected pages.
-                                    @endif
-                                </p>
-                            @else
-                                <h2 class="h6 fw-bold text-dark mb-0">Step 1: Connect your social accounts</h2>
-                                <p class="text-muted small mb-0">
-                                    Link Facebook, Instagram, LinkedIn, YouTube, Pinterest, or Google Business to start publishing.
-                                </p>
-                            @endif
-                        </div>
+            <!-- Section 1: Sleek Dark Command Banner -->
+            <div class="dashboard-hero-banner p-3 p-sm-4 mb-3">
+                <div class="hero-glow" aria-hidden="true"></div>
+                <div class="position-relative d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <div class="min-w-0">
+                        <span class="badge bg-white bg-opacity-10 text-white border border-white border-opacity-25 rounded-pill px-2 py-1 mb-2" style="font-size: 0.68rem; letter-spacing: 0.04em;">
+                            <span class="pulse-online me-1"></span>
+                            {{ $totalConnectedProfiles > 0 ? $totalConnectedProfiles . ' Active ' . ($totalConnectedProfiles === 1 ? 'Channel' : 'Channels') : 'Workspace Ready' }}
+                        </span>
+                        @if ($totalConnectedProfiles > 0)
+                            <h2 class="h5 fw-bold text-white mb-1">
+                                Publish Once Across Your Brand Channels
+                            </h2>
+                            <p class="text-white-50 small mb-0">
+                                @if ($nextScheduledVariant && $nextScheduledVariant->scheduled_at)
+                                    Next post scheduled {{ $nextScheduledVariant->scheduled_at->diffForHumans() }} ({{ $workspace->timezone ?? 'Asia/Kolkata' }}).
+                                @else
+                                    Compose media posts, schedule campaigns, or inspect live performance metrics.
+                                @endif
+                            </p>
+                        @else
+                            <h2 class="h5 fw-bold text-white mb-1">Step 1: Connect your social accounts</h2>
+                            <p class="text-white-50 small mb-0">
+                                Link Facebook, Instagram, LinkedIn, YouTube, Pinterest, or Google Business to start publishing.
+                            </p>
+                        @endif
                     </div>
                     <div class="d-flex flex-wrap gap-2 flex-shrink-0">
-                        <a href="{{ route('social-accounts.index') }}" wire:navigate class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold" style="font-size: 0.78rem;">
+                        <a href="{{ route('social-accounts.index') }}" wire:navigate class="btn btn-sm btn-light rounded-pill px-3 fw-semibold text-dark" style="font-size: 0.78rem;">
                             <i class="bi bi-share me-1" aria-hidden="true"></i> Connected Accounts
                         </a>
-                        <a href="{{ route('composer') }}" wire:navigate class="btn-black-pill text-decoration-none">
-                            <i class="bi bi-plus-lg" aria-hidden="true"></i> <span>New Post</span>
+                        <a href="{{ route('composer') }}" wire:navigate class="btn btn-sm btn-gradient-primary rounded-pill px-3 fw-semibold" style="font-size: 0.78rem;">
+                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> New Post
                         </a>
                     </div>
                 </div>
             </div>
 
-            <!-- Section 2: Clean 4-Metric KPI Row -->
+            <!-- Section 2: Crisp 4-Metric KPI Row -->
             <div class="row g-2 g-sm-3 mb-3">
                 <div class="col-6 col-md-3">
-                    <a href="{{ route('posts.index') }}" wire:navigate class="card-frosted p-3 h-100 d-flex flex-column justify-content-between text-decoration-none">
+                    <a href="{{ route('posts.index') }}" wire:navigate class="card-frosted kpi-accent-emerald p-3 h-100 d-flex flex-column justify-content-between text-decoration-none">
                         <div class="d-flex align-items-center justify-content-between mb-1">
                             <span class="small fw-semibold text-muted">Published</span>
                             <span class="icon-chip chip-emerald" style="width: 26px; height: 26px; font-size: 0.8rem;">
                                 <i class="bi bi-check2-circle" aria-hidden="true"></i>
                             </span>
                         </div>
-                        <div class="fs-4 fw-bold text-dark lh-1">{{ $publishedPostsCount }}</div>
+                        <div class="fs-4 fw-bold text-dark lh-1 tabular-nums">{{ $publishedPostsCount }}</div>
                     </a>
                 </div>
 
                 <div class="col-6 col-md-3">
-                    <a href="{{ route('calendar') }}" wire:navigate class="card-frosted p-3 h-100 d-flex flex-column justify-content-between text-decoration-none">
+                    <a href="{{ route('calendar') }}" wire:navigate class="card-frosted kpi-accent-amber p-3 h-100 d-flex flex-column justify-content-between text-decoration-none">
                         <div class="d-flex align-items-center justify-content-between mb-1">
                             <span class="small fw-semibold text-muted">Scheduled</span>
                             <span class="icon-chip chip-amber" style="width: 26px; height: 26px; font-size: 0.8rem;">
                                 <i class="bi bi-clock" aria-hidden="true"></i>
                             </span>
                         </div>
-                        <div class="fs-4 fw-bold text-dark lh-1">{{ $scheduledPostsCount }}</div>
+                        <div class="fs-4 fw-bold text-dark lh-1 tabular-nums">{{ $scheduledPostsCount }}</div>
                     </a>
                 </div>
 
                 <div class="col-6 col-md-3">
-                    <a href="{{ route('approvals.index') }}" wire:navigate class="card-frosted p-3 h-100 d-flex flex-column justify-content-between text-decoration-none">
+                    <a href="{{ route('approvals.index') }}" wire:navigate class="card-frosted kpi-accent-indigo p-3 h-100 d-flex flex-column justify-content-between text-decoration-none">
                         <div class="d-flex align-items-center justify-content-between mb-1">
                             <span class="small fw-semibold text-muted">Approvals</span>
                             <span class="icon-chip chip-indigo" style="width: 26px; height: 26px; font-size: 0.8rem;">
                                 <i class="bi bi-hourglass-split" aria-hidden="true"></i>
                             </span>
                         </div>
-                        <div class="fs-4 fw-bold text-dark lh-1">{{ $pendingApprovalsCount }}</div>
+                        <div class="fs-4 fw-bold text-dark lh-1 tabular-nums">{{ $pendingApprovalsCount }}</div>
                     </a>
                 </div>
 
                 <div class="col-6 col-md-3">
-                    <a href="{{ route('clients.index') }}" wire:navigate class="card-frosted p-3 h-100 d-flex flex-column justify-content-between text-decoration-none">
+                    <a href="{{ route('clients.index') }}" wire:navigate class="card-frosted kpi-accent-sky p-3 h-100 d-flex flex-column justify-content-between text-decoration-none">
                         <div class="d-flex align-items-center justify-content-between mb-1">
                             <span class="small fw-semibold text-muted">Clients</span>
                             <span class="icon-chip chip-sky" style="width: 26px; height: 26px; font-size: 0.8rem;">
                                 <i class="bi bi-buildings" aria-hidden="true"></i>
                             </span>
                         </div>
-                        <div class="fs-4 fw-bold text-dark lh-1">{{ $clientsCount }}</div>
+                        <div class="fs-4 fw-bold text-dark lh-1 tabular-nums">{{ $clientsCount }}</div>
                     </a>
                 </div>
             </div>

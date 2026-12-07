@@ -161,9 +161,15 @@
             @php
                 $connectedCount = $platformCounts[$platform->value] ?? 0;
                 $isOAuthReady = in_array($platform->value, ['facebook', 'instagram', 'linkedin', 'youtube', 'google_business', 'pinterest'], true);
+                $topAccent = match($platform->value) {
+                    'facebook', 'linkedin', 'google_business' => '#2563eb',
+                    'instagram' => '#db2777',
+                    'youtube', 'pinterest' => '#dc2626',
+                    default => '#64748b',
+                };
             @endphp
             <div class="col-xl-3 col-lg-4 col-md-6">
-                <div class="card-frosted h-100 p-3 d-flex flex-column">
+                <div class="card-frosted platform-card-elevated h-100 p-3 d-flex flex-column" style="border-top-color: {{ $topAccent }};">
                     <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                         <div class="d-flex align-items-center gap-2 min-w-0">
                             <span class="platform-icon {{ $platform->cssClass() }} flex-shrink-0">

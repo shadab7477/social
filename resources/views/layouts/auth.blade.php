@@ -15,20 +15,20 @@
     @vite(['resources/css/app.scss', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="bg-light d-flex align-items-center justify-content-center py-4 px-2" style="min-height: 100dvh; background-color: #f6f8fb !important;">
-    <div class="container px-2 px-sm-3" style="max-width: 410px;">
+<body class="auth-canvas d-flex align-items-center justify-content-center py-4 px-2" style="min-height: 100dvh;">
+    <div class="container px-2 px-sm-3" style="max-width: 420px;">
         <!-- Logo -->
         <div class="text-center mb-3">
             <a href="{{ route('home') }}" class="d-inline-flex align-items-center gap-2 text-decoration-none">
-                <span class="d-inline-flex align-items-center justify-content-center bg-dark text-white rounded-3" style="width: 34px; height: 34px; font-size: 0.95rem;">
+                <span class="d-inline-flex align-items-center justify-content-center text-white rounded-3" style="width: 36px; height: 36px; font-size: 1rem; background: linear-gradient(135deg, #4f46e5, #7c3aed); box-shadow: 0 6px 18px rgba(79, 70, 229, 0.45);">
                     <i class="bi bi-send-fill" aria-hidden="true"></i>
                 </span>
-                <span class="fs-5 fw-bold text-dark" style="letter-spacing: -0.03em;">SocialHub<span class="text-primary">Post</span></span>
+                <span class="fs-5 fw-bold text-white" style="letter-spacing: -0.03em;">SocialHub<span style="color: #818cf8;">Post</span></span>
             </a>
         </div>
 
         <!-- Auth Card -->
-        <div class="card shadow-sm border" style="border-radius: 14px;">
+        <div class="card shadow-lg border-0" style="border-radius: 16px;">
             <div class="card-body p-3 p-sm-4">
                 {{ $slot ?? '' }}
                 @yield('content')
@@ -36,8 +36,8 @@
         </div>
 
         <!-- Footer -->
-        <div class="text-center mt-4 text-muted small">
-            &copy; {{ date('Y') }} SocialHubPost. All rights reserved.
+        <div class="text-center mt-3 text-white-50 small">
+            &copy; {{ date('Y') }} SocialHubPost &bull; Official OAuth 2.0 Security
         </div>
     </div>
 

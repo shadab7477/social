@@ -1,21 +1,30 @@
 <div>
-    <!-- Action Bar -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <p class="text-muted small mb-0">
-            Upload and organize images, videos, and brand assets.
-        </p>
+    <!-- Action & Quick Dropzone Bar -->
+    <label class="media-dropzone d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 mb-3">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+            <div class="icon-chip chip-indigo" style="width: 38px; height: 38px;">
+                <i class="bi bi-cloud-arrow-up-fill" aria-hidden="true"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="fw-bold text-dark small">Click or drop images, videos &amp; PDFs to upload</div>
+                <div class="text-muted" style="font-size: 0.74rem;">Supports JPG, PNG, MP4, MOV &amp; PDF assets across your workspace.</div>
+            </div>
+        </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <button wire:click="$set('showFolderModal', true)" class="btn btn-white bg-white border rounded-pill btn-sm px-3 d-inline-flex align-items-center gap-1 fw-semibold">
+            <span wire:loading wire:target="uploads" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1">
+                <span class="spinner-border spinner-border-sm me-1"></span> Uploading...
+            </span>
+            <button type="button" onclick="event.preventDefault(); event.stopPropagation();" wire:click="$set('showFolderModal', true)" class="btn btn-white bg-white border rounded-pill btn-sm px-3 d-inline-flex align-items-center gap-1 fw-semibold">
                 <i class="bi bi-folder-plus" aria-hidden="true"></i>
                 <span>New Folder</span>
             </button>
-            <label class="btn btn-dark btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1 mb-0 cursor-pointer fw-semibold">
-                <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
+            <span class="btn-black-pill">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
                 <span>Upload Assets</span>
-                <input type="file" wire:model="uploads" class="d-none" multiple accept="image/*,video/*,application/pdf">
-            </label>
+            </span>
         </div>
-    </div>
+        <input type="file" wire:model="uploads" class="d-none" multiple accept="image/*,video/*,application/pdf">
+    </label>
 
     <!-- Upload Progress Indicator -->
  
