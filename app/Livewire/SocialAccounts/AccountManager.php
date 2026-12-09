@@ -133,57 +133,30 @@ class AccountManager extends Component
             return;
         }
 
-        $cleanUrl = trim($this->assistedUrl);
-        $accountKey = 'assisted_fb_' . substr(md5(strtolower($cleanUrl)), 0, 16);
-
-        $connection = SocialConnection::upsertRestoringTrashed(
+        SocialProfile::createAssistedFacebookChannel(
             $workspace->id,
-            SocialPlatform::FACEBOOK->value,
-            $accountKey,
-            [
-                'account_name' => trim($this->assistedName) . ' (Assisted)',
-                'access_token' => 'assisted_share_mode',
-                'status' => ConnectionStatus::CONNECTED,
-                'scopes' => ['assisted_share'],
-                'last_sync_at' => now(),
-                'last_error_message' => null,
-            ]
-        );
-
-        SocialProfile::upsertRestoringTrashed(
-            $workspace->id,
-            SocialPlatform::FACEBOOK->value,
-            $accountKey,
-            [
-                'connection_id' => $connection->id,
-                'client_id' => $this->assistedClientId ?: null,
-                'name' => trim($this->assistedName),
-                'avatar_url' => null,
-                'profile_url' => $cleanUrl,
-                'access_token' => 'assisted_share_mode',
-                'capabilities' => [
-                    'text_limit' => 63206,
-                    'supports_text' => true,
-                    'supports_images' => true,
-                    'max_images' => 10,
-                    'supports_video' => true,
-                    'supports_links' => true,
-                    'supports_scheduling' => true,
-                ],
-                'metadata' => [
-                    'publishing_mode' => 'assisted',
-                    'channel_subtype' => $this->assistedSubtype,
-                    'target_url' => $cleanUrl,
-                ],
-                'is_active' => true,
-                'publishing_enabled' => true,
-                'last_health_check_at' => now(),
-            ]
+            $this->assistedSubtype,
+            $this->assistedName,
+            $this->assistedUrl,
+            $this->assistedClientId ?: null
         );
 
         $this->showAssistedModal = false;
         $label = $this->assistedSubtype === 'group' ? 'Facebook Group' : 'Personal Profile';
         session()->flash('success', "{$label} '{$this->assistedName}' added for 1-Click Assisted Publishing!");
+    }
+
+    public function assignProfileClient(int $profileId, $clientId): void
+    {
+        $profile = SocialProfile::findOrFail($profileId);
+        $resolvedClientId = $clientId !== '' && $clientId !== null ? (int) $clientId : null;
+
+        if ($resolvedClientId !== null) {
+            Client::findOrFail($resolvedClientId);
+        }
+
+        $profile->update(['client_id' => $resolvedClientId]);
+        session()->flash('success', "Updated client assignment for '{$profile->name}'.");
     }
 
     public function disconnectConnection(int $connectionId)

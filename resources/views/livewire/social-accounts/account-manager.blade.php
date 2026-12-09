@@ -100,11 +100,17 @@
                                             </div>
                                         </td>
                                         <td data-label="Client">
-                                            @if ($profile->client)
-                                                <span class="badge bg-light text-dark border">{{ $profile->client->name }}</span>
-                                            @else
-                                                <span class="text-muted small fst-italic">Workspace Default</span>
-                                            @endif
+                                            <select wire:change="assignProfileClient({{ $profile->id }}, $event.target.value)"
+                                                class="form-select form-select-sm bg-light border-0 py-1 px-2"
+                                                style="min-width: 135px; font-size: 0.76rem;"
+                                                aria-label="Assign client for {{ $profile->name }}">
+                                                <option value="">Workspace Default</option>
+                                                @foreach ($clients as $c)
+                                                    <option value="{{ $c->id }}" {{ (int) $profile->client_id === (int) $c->id ? 'selected' : '' }}>
+                                                        {{ $c->name }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
                                         </td>
                                         <td data-label="Health">
                                             <span class="badge {{ $conn->status->badgeClass() }}">
@@ -122,6 +128,11 @@
                                         </td>
                                         <td class="pe-3 text-end" data-label="Actions">
                                             <div class="btn-group btn-group-sm">
+                                                @if (!$profile->isAssistedChannel())
+                                                    <button type="button" wire:click="discoverForConnection({{ $conn->id }})" wire:loading.attr="disabled" class="btn btn-light border text-primary" title="Sync / Re-select Pages from this connection" aria-label="Sync Pages">
+                                                        <i class="bi bi-arrow-repeat"></i>
+                                                    </button>
+                                                @endif
                                                 <button wire:click="deleteProfile({{ $profile->id }})" wire:confirm="Are you sure you want to remove this profile from your workspace?" class="btn btn-light border text-danger" title="Remove Profile" aria-label="Remove Profile">
                                                     <i class="bi bi-trash"></i>
                                                 </button>

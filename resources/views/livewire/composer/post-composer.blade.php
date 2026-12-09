@@ -99,6 +99,9 @@
                                     <div class="fw-bold text-dark small text-truncate">{{ $profile->name }}</div>
                                     <div class="text-muted text-truncate" style="font-size: 0.72rem;">
                                         {{ $pEnum?->label() }}
+                                        @if ($profile->isAssistedChannel())
+                                            &bull; <span class="text-info fw-semibold">{{ $profile->channelSubtypeLabel() ?? '1-Click Share' }}</span>
+                                        @endif
                                         @if ($profile->client) &bull; {{ $profile->client->name }} @endif
                                     </div>
                                 </div>

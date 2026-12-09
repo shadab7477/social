@@ -17,6 +17,12 @@ chrome.runtime.onInstalled.addListener(() => {
     title: 'Schedule Page Link in SocialHubPost',
     contexts: ['page', 'link']
   });
+
+  chrome.contextMenus.create({
+    id: 'socialhubpost-send-image',
+    title: 'Share Image via SocialHubPost',
+    contexts: ['image']
+  });
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
@@ -27,6 +33,11 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     params.set('caption', info.selectionText.trim());
     if (tab && tab.url) {
       params.set('link', tab.url);
+    }
+  } else if (info.menuItemId === 'socialhubpost-send-image' && info.srcUrl) {
+    params.set('link', info.srcUrl);
+    if (tab && tab.title) {
+      params.set('caption', tab.title);
     }
   } else {
     const targetLink = info.linkUrl || (tab ? tab.url : '');
@@ -42,3 +53,4 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     url: `${baseUrl}/composer?${params.toString()}`
   });
 });
+

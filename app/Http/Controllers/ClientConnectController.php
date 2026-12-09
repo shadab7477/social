@@ -96,5 +96,33 @@ class ClientConnectController extends Controller
 
         return view('client-connect.success', compact('workspace', 'connectedProfiles'));
     }
+
+    /**
+     * Save an Assisted Share Facebook Group or Personal Profile from Client Connect.
+     */
+    public function storeAssistedFacebook(Request $request, string $uuid)
+    {
+        $workspace = Workspace::where('uuid', $uuid)->where('is_active', true)->firstOrFail();
+
+        $validated = $request->validate([
+            'subtype' => ['required', 'in:group,profile'],
+            'name' => ['required', 'string', 'min:2', 'max:120'],
+            'target_url' => ['required', 'url', 'max:1024', 'regex:/^https?:\/\/(www\.|m\.|mbasic\.)?(facebook\.com|fb\.com)\/.+/i'],
+        ], [
+            'target_url.regex' => 'Please enter a valid Facebook Group or Personal Profile URL (e.g. https://www.facebook.com/groups/...).',
+        ]);
+
+        SocialProfile::createAssistedFacebookChannel(
+            $workspace->id,
+            $validated['subtype'],
+            $validated['name'],
+            $validated['target_url']
+        );
+
+        $label = $validated['subtype'] === 'group' ? 'Facebook Group' : 'Personal Profile';
+
+        return redirect()->route('client-connect.success', ['uuid' => $uuid])
+            ->with('success', "Your {$label} '{$validated['name']}' has been added for 1-Click Assisted Publishing!");
+    }
 }
 

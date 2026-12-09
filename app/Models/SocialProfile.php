@@ -141,5 +141,65 @@ class SocialProfile extends Model
             'profile_id' => $profileId,
         ], $attributes));
     }
+
+    /**
+     * Register or restore an Assisted Share Facebook Group or Personal Profile destination.
+     */
+    public static function createAssistedFacebookChannel(
+        int $workspaceId,
+        string $subtype,
+        string $name,
+        string $targetUrl,
+        ?int $clientId = null
+    ): self {
+        $cleanUrl = trim($targetUrl);
+        $cleanName = trim($name);
+        $accountKey = 'assisted_fb_' . substr(md5(strtolower($cleanUrl)), 0, 16);
+
+        $connection = SocialConnection::upsertRestoringTrashed(
+            $workspaceId,
+            \App\Enums\SocialPlatform::FACEBOOK->value,
+            $accountKey,
+            [
+                'account_name' => "{$cleanName} (Assisted)",
+                'access_token' => 'assisted_share_mode',
+                'status' => \App\Enums\ConnectionStatus::CONNECTED,
+                'scopes' => ['assisted_share'],
+                'last_sync_at' => now(),
+                'last_error_message' => null,
+            ]
+        );
+
+        return static::upsertRestoringTrashed(
+            $workspaceId,
+            \App\Enums\SocialPlatform::FACEBOOK->value,
+            $accountKey,
+            [
+                'connection_id' => $connection->id,
+                'client_id' => $clientId,
+                'name' => $cleanName,
+                'avatar_url' => null,
+                'profile_url' => $cleanUrl,
+                'access_token' => 'assisted_share_mode',
+                'capabilities' => [
+                    'text_limit' => 63206,
+                    'supports_text' => true,
+                    'supports_images' => true,
+                    'max_images' => 10,
+                    'supports_video' => true,
+                    'supports_links' => true,
+                    'supports_scheduling' => true,
+                ],
+                'metadata' => [
+                    'publishing_mode' => 'assisted',
+                    'channel_subtype' => $subtype,
+                    'target_url' => $cleanUrl,
+                ],
+                'is_active' => true,
+                'publishing_enabled' => true,
+                'last_health_check_at' => now(),
+            ]
+        );
+    }
 }
 

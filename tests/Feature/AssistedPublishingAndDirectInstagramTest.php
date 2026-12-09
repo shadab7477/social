@@ -21,6 +21,7 @@ use App\Models\WorkspaceMember;
 use App\Services\Publishing\PostCreationService;
 use App\Services\Social\DTOs\PublishingPayloadDTO;
 use App\Services\Social\Facebook\FacebookOAuthService;
+use App\Services\Social\Instagram\InstagramAnalyticsService;
 use App\Services\Social\Instagram\InstagramOAuthService;
 use App\Services\Social\Instagram\InstagramPublishingService;
 use App\Services\Social\Registry\SocialProviderManager;
@@ -194,4 +195,83 @@ class AssistedPublishingAndDirectInstagramTest extends TestCase
         $response->assertOk();
         $this->assertStringContainsString('attachment', (string) $response->headers->get('content-disposition'));
     }
+
+    public function test_inline_client_assignment_client_connect_assisted_fb_and_ig_direct_analytics(): void
+    {
+        $client = \App\Models\Client::create([
+            'workspace_id' => $this->workspace->id,
+            'name' => 'Apex Brand',
+            'client_code' => 'APX',
+            'status' => 'active',
+        ]);
+
+        // 1. Public Client Connect submits a Personal Facebook Profile
+        $res = $this->post(route('client-connect.assisted-facebook', ['uuid' => $this->workspace->uuid]), [
+            'subtype' => 'profile',
+            'name' => 'Shadab Khan Personal',
+            'target_url' => 'https://www.facebook.com/shadab.khan',
+        ]);
+        $res->assertRedirect(route('client-connect.success', ['uuid' => $this->workspace->uuid]));
+
+        $profile = SocialProfile::withoutGlobalScopes()->where('name', 'Shadab Khan Personal')->first();
+        $this->assertNotNull($profile);
+        $this->assertEquals('Personal Profile', $profile->channelSubtypeLabel());
+
+        // 2. Inline assignProfileClient updates client assignment cleanly
+        Livewire::test(AccountManager::class)
+            ->call('assignProfileClient', $profile->id, $client->id);
+
+        $this->assertEquals($client->id, $profile->fresh()->client_id);
+
+        // 3. Direct Instagram Login analytics hits graph.instagram.com/v21.0
+        $igConn = SocialConnection::create([
+            'workspace_id' => $this->workspace->id,
+            'platform' => SocialPlatform::INSTAGRAM,
+            'account_id' => '17840000999',
+            'account_name' => 'IG Direct Analytics',
+            'access_token' => 'ig_direct_token',
+            'scopes' => ['instagram_business_basic', 'instagram_manage_insights'],
+            'status' => ConnectionStatus::CONNECTED,
+        ]);
+
+        $igProf = SocialProfile::create([
+            'workspace_id' => $this->workspace->id,
+            'connection_id' => $igConn->id,
+            'platform' => SocialPlatform::INSTAGRAM,
+            'profile_id' => '17840000999',
+            'name' => 'IG Direct Analytics',
+            'access_token' => 'ig_direct_token',
+            'capabilities' => ['supports_images' => true],
+            'metadata' => ['auth_provider' => 'instagram_login'],
+        ]);
+
+        Http::fake([
+            'https://graph.instagram.com/v21.0/17840000999/insights*' => Http::response(['data' => []], 200),
+            'https://graph.instagram.com/v21.0/17840000999/media*' => Http::response([
+                'data' => [
+                    [
+                        'id' => 'ig_media_777',
+                        'caption' => 'Direct IG Analytics Post',
+                        'timestamp' => now()->toIso8601String(),
+                        'like_count' => 55,
+                        'comments_count' => 4,
+                    ],
+                ],
+            ], 200),
+            'https://graph.instagram.com/v21.0/17840000999?*' => Http::response([
+                'followers_count' => 2450,
+                'media_count' => 18,
+            ], 200),
+        ]);
+
+        $analytics = app(InstagramAnalyticsService::class);
+        $metrics = $analytics->fetchProfileMetrics($igProf, now()->subDays(7)->toDateString(), now()->toDateString());
+        $historical = $analytics->fetchHistoricalPosts($igProf, 10);
+
+        $this->assertNotEmpty($metrics);
+        $this->assertEquals(2450, $metrics[0]['metric_value']);
+        $this->assertCount(1, $historical);
+        $this->assertEquals('ig_media_777', $historical[0]['external_post_id']);
+    }
 }
+

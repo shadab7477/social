@@ -52,6 +52,7 @@ Route::get('/invite/accept/{token}', \App\Http\Controllers\WorkspaceInviteContro
 // Public Client Social Account Connect (Client can connect their own Facebook/Instagram/LinkedIn/YouTube)
 Route::get('/client-connect/{uuid}', [\App\Http\Controllers\ClientConnectController::class, 'show'])->name('client-connect.show');
 Route::get('/client-connect/{uuid}/connect/{platform}', [\App\Http\Controllers\ClientConnectController::class, 'connect'])->name('client-connect.oauth');
+Route::post('/client-connect/{uuid}/assisted-facebook', [\App\Http\Controllers\ClientConnectController::class, 'storeAssistedFacebook'])->name('client-connect.assisted-facebook');
 Route::get('/client-connect/{uuid}/success', [\App\Http\Controllers\ClientConnectController::class, 'success'])->name('client-connect.success');
 
 // OAuth 2.0 Callback (Public endpoint: handles both dashboard users and external client connect handshakes)

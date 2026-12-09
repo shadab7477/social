@@ -14,6 +14,13 @@ class InstagramAnalyticsService implements AnalyticsProviderInterface, Historica
 {
     protected string $graphApiBase = 'https://graph.facebook.com/v20.0';
 
+    protected function resolveGraphBase(SocialProfile $profile): string
+    {
+        return ($profile->metadata['auth_provider'] ?? null) === 'instagram_login'
+            ? 'https://graph.instagram.com/v21.0'
+            : $this->graphApiBase;
+    }
+
     /**
      * Ingest profile metrics from Instagram Graph API.
      */
@@ -25,13 +32,14 @@ class InstagramAnalyticsService implements AnalyticsProviderInterface, Historica
         }
 
         $igUserId = $profile->profile_id;
+        $graphBase = $this->resolveGraphBase($profile);
         $records = [];
 
         try {
             // 1. Fetch account-level follower & media counts
             $accountRes = Http::withToken($accessToken)
                 ->timeout(15)
-                ->get("{$this->graphApiBase}/{$igUserId}", [
+                ->get("{$graphBase}/{$igUserId}", [
                     'fields' => 'followers_count,follows_count,media_count,username,profile_picture_url',
                 ]);
 
@@ -54,7 +62,7 @@ class InstagramAnalyticsService implements AnalyticsProviderInterface, Historica
             }
 
             // 2. Fetch daily profile insights (with fallback if legacy impressions metric is rejected)
-            $url = "{$this->graphApiBase}/{$igUserId}/insights";
+            $url = "{$graphBase}/{$igUserId}/insights";
             $response = Http::withToken($accessToken)
                 ->timeout(15)
                 ->get($url, [
@@ -121,7 +129,7 @@ class InstagramAnalyticsService implements AnalyticsProviderInterface, Historica
 
         $accessToken = $profile->access_token ?? $profile->connection?->access_token;
         $mediaId = $variant->external_post_id;
-        $url = "{$this->graphApiBase}/{$mediaId}/insights";
+        $url = "{$this->resolveGraphBase($profile)}/{$mediaId}/insights";
 
         try {
             $response = Http::withToken($accessToken)
@@ -174,7 +182,7 @@ class InstagramAnalyticsService implements AnalyticsProviderInterface, Historica
 
         $res = Http::withToken($accessToken)
             ->timeout(15)
-            ->get("{$this->graphApiBase}/{$profile->profile_id}/media", [
+            ->get("{$this->resolveGraphBase($profile)}/{$profile->profile_id}/media", [
                 'fields' => 'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count',
                 'limit' => min($limit, 25),
             ]);

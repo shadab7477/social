@@ -66,23 +66,78 @@
             <!-- Facebook & Instagram -->
             <div class="col-12">
                 <div class="card border shadow-xs hover-shadow transition">
-                    <div class="card-body p-3 p-sm-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
-                        <div class="d-flex align-items-center gap-3 min-w-0">
-                            <div class="d-flex align-items-center justify-content-center bg-primary text-white rounded-3 flex-shrink-0" style="width: 48px; height: 48px;">
-                                <i class="bi bi-facebook fs-4"></i>
+                    <div class="card-body p-3 p-sm-4">
+                        <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+                            <div class="d-flex align-items-center gap-3 min-w-0">
+                                <div class="d-flex align-items-center justify-content-center bg-primary text-white rounded-3 flex-shrink-0" style="width: 48px; height: 48px;">
+                                    <i class="bi bi-facebook fs-4"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h6 class="fw-bold text-dark mb-1">Facebook Pages &amp; Instagram</h6>
+                                    <p class="text-muted small mb-0">Connect Facebook Pages, Reels, and linked Instagram Business accounts.</p>
+                                </div>
                             </div>
-                            <div class="min-w-0">
-                                <h6 class="fw-bold text-dark mb-1">Facebook Pages & Instagram</h6>
-                                <p class="text-muted small mb-0">Connect Facebook Pages, Reels, and linked Instagram Business accounts.</p>
-                            </div>
+                            <a href="{{ route('client-connect.oauth', ['uuid' => $workspace->uuid, 'platform' => 'facebook']) }}" class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 px-3 w-100 w-sm-auto flex-shrink-0">
+                                <i class="bi bi-plug-fill"></i>
+                                <span>Connect Facebook & IG</span>
+                            </a>
                         </div>
-                        <a href="{{ route('client-connect.oauth', ['uuid' => $workspace->uuid, 'platform' => 'facebook']) }}" class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 px-3 w-100 w-sm-auto flex-shrink-0">
-                            <i class="bi bi-plug-fill"></i>
-                            <span>Connect Facebook & IG</span>
-                        </a>
+
+                        <div class="border-top mt-3 pt-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <span class="text-muted" style="font-size: 0.76rem;">Want to connect a <strong>Facebook Group</strong> or <strong>Personal Profile</strong> instead?</span>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" onclick="document.getElementById('assistedFbForm').classList.toggle('d-none');">
+                                <i class="bi bi-people-fill me-1"></i>Add FB Group / Profile Link
+                            </button>
+                        </div>
+
+                        <form id="assistedFbForm" method="POST" action="{{ route('client-connect.assisted-facebook', ['uuid' => $workspace->uuid]) }}" class="{{ $errors->hasAny(['subtype', 'name', 'target_url']) ? '' : 'd-none' }} mt-3 p-3 bg-light rounded-3 border">
+                            @csrf
+                            <div class="row g-2">
+                                <div class="col-12 col-sm-4">
+                                    <select name="subtype" class="form-select form-select-sm" required>
+                                        <option value="group" {{ old('subtype') === 'group' ? 'selected' : '' }}>Facebook Group</option>
+                                        <option value="profile" {{ old('subtype') === 'profile' ? 'selected' : '' }}>Personal Profile</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-8">
+                                    <input type="text" name="name" value="{{ old('name') }}" class="form-control form-control-sm @error('name') is-invalid @enderror" placeholder="Group or Profile Name (e.g. Delhi Business Network)" required>
+                                    @error('name') <div class="invalid-feedback small">{{ $message }}</div> @enderror
+                                </div>
+                                <div class="col-12">
+                                    <input type="url" name="target_url" value="{{ old('target_url') }}" class="form-control form-control-sm @error('target_url') is-invalid @enderror" placeholder="https://www.facebook.com/groups/yourgroup" required>
+                                    @error('target_url') <div class="invalid-feedback small">{{ $message }}</div> @enderror
+                                </div>
+                                <div class="col-12 text-end">
+                                    <button type="submit" class="btn btn-dark btn-sm rounded-pill px-3">Save for 1-Click Share</button>
+                                </div>
+                            </div>
+                        </form>
                     </div>
                 </div>
             </div>
+
+            @if (!empty(config('services.instagram.client_id')) && !empty(config('services.instagram.client_secret')))
+                <!-- Direct Instagram Login (No Facebook Page Required) -->
+                <div class="col-12">
+                    <div class="card border shadow-xs hover-shadow transition">
+                        <div class="card-body p-3 p-sm-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+                            <div class="d-flex align-items-center gap-3 min-w-0">
+                                <div class="d-flex align-items-center justify-content-center text-white rounded-3 flex-shrink-0" style="width: 48px; height: 48px; background: linear-gradient(135deg, #f58529, #dd2a7b, #8134af);">
+                                    <i class="bi bi-instagram fs-4"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h6 class="fw-bold text-dark mb-1">Instagram Direct Connect</h6>
+                                    <p class="text-muted small mb-0">Connect your Instagram Business or Creator account directly without needing a Facebook Page.</p>
+                                </div>
+                            </div>
+                            <a href="{{ route('client-connect.oauth', ['uuid' => $workspace->uuid, 'platform' => 'instagram']) }}" class="btn btn-outline-danger d-inline-flex align-items-center justify-content-center gap-2 px-3 w-100 w-sm-auto flex-shrink-0">
+                                <i class="bi bi-plug-fill"></i>
+                                <span>Connect Instagram</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            @endif
 
             <!-- LinkedIn -->
             <div class="col-12">
