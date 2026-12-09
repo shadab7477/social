@@ -491,6 +491,20 @@ class FacebookAndInstagramIntegrationTest extends TestCase
         $this->assertCount(1, $reviewer->ownedWorkspaces);
 
         $this->actingAs($reviewer)->get('/social-accounts')->assertOk();
+
+        // Also confirm the reviewer can sign in through the Password form on /login
+        auth()->logout();
+        \Livewire\Livewire::test(\App\Livewire\Auth\Login::class)
+            ->set('email', \Database\Seeders\MetaReviewerDemoSeeder::DEMO_EMAIL)
+            ->set('password', 'WrongPass123')
+            ->call('loginWithPassword')
+            ->assertHasErrors(['password']);
+
+        \Livewire\Livewire::test(\App\Livewire\Auth\Login::class)
+            ->set('email', \Database\Seeders\MetaReviewerDemoSeeder::DEMO_EMAIL)
+            ->set('password', \Database\Seeders\MetaReviewerDemoSeeder::DEMO_PASSWORD)
+            ->call('loginWithPassword')
+            ->assertRedirect(route('dashboard'));
     }
 }
 

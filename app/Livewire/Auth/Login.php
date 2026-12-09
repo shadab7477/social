@@ -20,9 +20,40 @@ use Livewire\Component;
 class Login extends Component
 {
     public string $email = '';
+    public string $password = '';
     public string $otpCode = '';
+    public string $loginMode = 'password'; // 'password' or 'otp'
+    public bool $showPassword = false;
     public bool $otpSent = false;
     public bool $remember = true;
+
+    public function setLoginMode(string $mode): void
+    {
+        $this->loginMode = in_array($mode, ['password', 'otp'], true) ? $mode : 'password';
+        $this->resetValidation();
+    }
+
+    public function loginWithPassword()
+    {
+        $this->validate([
+            'email' => ['required', 'string', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $email = strtolower(trim($this->email));
+        $user = User::where('email', $email)->first();
+
+        if (!$user || empty($user->password) || !Hash::check($this->password, $user->password)) {
+            $this->addError('password', 'Invalid email or password. If you do not have a password set, switch to Email Code (OTP).');
+            return;
+        }
+
+        $matchingClients = Client::withoutGlobalScopes()
+            ->whereRaw('LOWER(contact_email) = ?', [$email])
+            ->get();
+
+        return $this->completeSignIn($user, $matchingClients);
+    }
 
     public function sendOtp(): void
     {
@@ -62,6 +93,7 @@ class Login extends Component
 
         $this->otpSent = true;
         $this->otpCode = '';
+        $this->loginMode = 'otp';
         session()->flash('info', "A 6-digit login code has been sent to {$email}.");
     }
 
@@ -109,7 +141,14 @@ class Login extends Component
             return;
         }
 
-        // Link client viewer memberships for any matching client contact_email
+        return $this->completeSignIn($user, $matchingClients);
+    }
+
+    /**
+     * Sync client memberships, authenticate session, and redirect to active workspace.
+     */
+    protected function completeSignIn(User $user, $matchingClients)
+    {
         foreach ($matchingClients as $client) {
             WorkspaceMember::firstOrCreate(
                 [
