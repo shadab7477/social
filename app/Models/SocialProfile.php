@@ -94,5 +94,33 @@ class SocialProfile extends Model
     {
         return !empty($this->capabilities[$capability]);
     }
+
+    /**
+     * Update, restore if soft-deleted, or create a profile matching the unique workspace/platform/profile key.
+     */
+    public static function upsertRestoringTrashed(int $workspaceId, string $platform, string $profileId, array $attributes): self
+    {
+        $profile = static::withoutGlobalScopes()
+            ->withTrashed()
+            ->where('workspace_id', $workspaceId)
+            ->where('platform', $platform)
+            ->where('profile_id', $profileId)
+            ->first();
+
+        if ($profile) {
+            if ($profile->trashed()) {
+                $profile->restore();
+            }
+            $profile->update($attributes);
+
+            return $profile->fresh() ?? $profile;
+        }
+
+        return static::withoutGlobalScopes()->create(array_merge([
+            'workspace_id' => $workspaceId,
+            'platform' => $platform,
+            'profile_id' => $profileId,
+        ], $attributes));
+    }
 }
 

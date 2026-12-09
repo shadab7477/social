@@ -45,42 +45,60 @@ class AccountManager extends Component
 
     public function importSelectedProfiles()
     {
-        $connection = SocialConnection::findOrFail($this->pendingConnectionId);
-        $workspace = app('current_workspace');
+        $workspace = app('current_workspace') ?? auth()->user()?->activeWorkspace();
 
-        $importedCount = 0;
-        foreach ($this->discoveredProfiles as $item) {
-            if (in_array($item['profileId'], $this->selectedProfileIds, true)) {
-                SocialProfile::updateOrCreate(
-                    [
-                        'workspace_id' => $workspace->id,
-                        'platform' => $item['platform'],
-                        'profile_id' => $item['profileId'],
-                    ],
-                    [
-                        'connection_id' => $connection->id,
-                        'client_id' => $this->assignClientId,
-                        'name' => $item['name'],
-                        'username' => $item['username'] ?? null,
-                        'avatar_url' => $item['avatarUrl'] ?? null,
-                        'profile_url' => $item['profileUrl'] ?? null,
-                        'access_token' => $item['accessToken'] ?? null,
-                        'capabilities' => $item['capabilities'] ?? [],
-                        'metadata' => $item['metadata'] ?? [],
-                        'is_active' => true,
-                        'publishing_enabled' => true,
-                        'last_health_check_at' => now(),
-                    ]
-                );
-                $importedCount++;
-            }
+        if (!$this->pendingConnectionId || !$workspace) {
+            $this->showProfileModal = false;
+            session()->forget(['pending_discovered_profiles', 'pending_connection_id']);
+            session()->flash('error', 'Import session expired. Please click Connect or Discover Profiles again.');
+            return;
         }
 
-        // Clean up session
-        session()->forget(['pending_discovered_profiles', 'pending_connection_id']);
-        $this->showProfileModal = false;
+        try {
+            $connection = SocialConnection::withoutGlobalScopes()
+                ->where('workspace_id', $workspace->id)
+                ->findOrFail($this->pendingConnectionId);
 
-        session()->flash('success', "Successfully imported {$importedCount} profile(s)!");
+            $selectedIds = array_map('strval', $this->selectedProfileIds);
+            $clientId = $this->assignClientId ? (int) $this->assignClientId : null;
+            $importedCount = 0;
+
+            foreach ($this->discoveredProfiles as $item) {
+                $profileId = (string) ($item['profileId'] ?? '');
+                if ($profileId !== '' && in_array($profileId, $selectedIds, true)) {
+                    SocialProfile::upsertRestoringTrashed(
+                        $workspace->id,
+                        (string) $item['platform'],
+                        $profileId,
+                        [
+                            'connection_id' => $connection->id,
+                            'client_id' => $clientId,
+                            'name' => $item['name'],
+                            'username' => $item['username'] ?? null,
+                            'avatar_url' => $item['avatarUrl'] ?? null,
+                            'profile_url' => $item['profileUrl'] ?? null,
+                            'access_token' => $item['accessToken'] ?? null,
+                            'capabilities' => $item['capabilities'] ?? [],
+                            'metadata' => $item['metadata'] ?? [],
+                            'is_active' => true,
+                            'publishing_enabled' => true,
+                            'last_health_check_at' => now(),
+                        ]
+                    );
+                    $importedCount++;
+                }
+            }
+
+            // Clean up session
+            session()->forget(['pending_discovered_profiles', 'pending_connection_id']);
+            $this->showProfileModal = false;
+
+            session()->flash('success', "Successfully imported {$importedCount} profile(s)!");
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Profile import failed: ' . $e->getMessage());
+            $this->showProfileModal = false;
+            session()->flash('error', 'Could not import selected profiles: ' . $e->getMessage());
+        }
     }
 
     public function disconnectConnection(int $connectionId)
@@ -175,42 +193,25 @@ class AccountManager extends Component
         $workspace = app('current_workspace');
 
         // Create, restore, or find Demo Connection
-        $connection = SocialConnection::withoutGlobalScopes()
-            ->withTrashed()
-            ->where('workspace_id', $workspace->id)
-            ->where('platform', SocialPlatform::FACEBOOK)
-            ->where('account_id', 'demo_meta_account_101')
-            ->first();
-
-        if ($connection) {
-            if ($connection->trashed()) {
-                $connection->restore();
-            }
-            $connection->update([
-                'status' => ConnectionStatus::CONNECTED,
-                'last_sync_at' => now(),
-            ]);
-        } else {
-            $connection = SocialConnection::create([
-                'workspace_id' => $workspace->id,
-                'platform' => SocialPlatform::FACEBOOK,
-                'account_id' => 'demo_meta_account_101',
+        $connection = SocialConnection::upsertRestoringTrashed(
+            $workspace->id,
+            SocialPlatform::FACEBOOK->value,
+            'demo_meta_account_101',
+            [
                 'account_name' => $workspace->name . ' (Demo Account)',
                 'account_email' => 'demo@example.com',
                 'access_token' => 'mock_access_token_demo_' . time(),
                 'status' => ConnectionStatus::CONNECTED,
                 'scopes' => ['pages_show_list', 'pages_manage_posts', 'instagram_basic', 'instagram_content_publish'],
                 'last_sync_at' => now(),
-            ]);
-        }
+            ]
+        );
 
         // 1. Demo Facebook Page
-        SocialProfile::firstOrCreate(
-            [
-                'workspace_id' => $workspace->id,
-                'platform' => SocialPlatform::FACEBOOK,
-                'profile_id' => 'fb_page_demo_101',
-            ],
+        SocialProfile::upsertRestoringTrashed(
+            $workspace->id,
+            SocialPlatform::FACEBOOK->value,
+            'fb_page_demo_101',
             [
                 'connection_id' => $connection->id,
                 'name' => $workspace->name . ' Facebook Page',
@@ -236,12 +237,10 @@ class AccountManager extends Component
         );
 
         // 2. Demo Instagram Account
-        SocialProfile::firstOrCreate(
-            [
-                'workspace_id' => $workspace->id,
-                'platform' => SocialPlatform::INSTAGRAM,
-                'profile_id' => 'ig_profile_demo_102',
-            ],
+        SocialProfile::upsertRestoringTrashed(
+            $workspace->id,
+            SocialPlatform::INSTAGRAM->value,
+            'ig_profile_demo_102',
             [
                 'connection_id' => $connection->id,
                 'name' => $workspace->name . ' Instagram',
@@ -266,12 +265,10 @@ class AccountManager extends Component
         );
 
         // 3. Demo LinkedIn Page
-        SocialProfile::firstOrCreate(
-            [
-                'workspace_id' => $workspace->id,
-                'platform' => SocialPlatform::LINKEDIN,
-                'profile_id' => 'urn:li:organization:demo_company_103',
-            ],
+        SocialProfile::upsertRestoringTrashed(
+            $workspace->id,
+            SocialPlatform::LINKEDIN->value,
+            'urn:li:organization:demo_company_103',
             [
                 'connection_id' => $connection->id,
                 'name' => $workspace->name . ' LinkedIn',

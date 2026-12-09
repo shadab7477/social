@@ -138,5 +138,33 @@ class SocialConnection extends Model
 
         return $this->access_token;
     }
+
+    /**
+     * Update, restore if soft-deleted, or create a connection matching the unique workspace/platform/account key.
+     */
+    public static function upsertRestoringTrashed(int $workspaceId, string $platform, string $accountId, array $attributes): self
+    {
+        $connection = static::withoutGlobalScopes()
+            ->withTrashed()
+            ->where('workspace_id', $workspaceId)
+            ->where('platform', $platform)
+            ->where('account_id', $accountId)
+            ->first();
+
+        if ($connection) {
+            if ($connection->trashed()) {
+                $connection->restore();
+            }
+            $connection->update($attributes);
+
+            return $connection->fresh() ?? $connection;
+        }
+
+        return static::withoutGlobalScopes()->create(array_merge([
+            'workspace_id' => $workspaceId,
+            'platform' => $platform,
+            'account_id' => $accountId,
+        ], $attributes));
+    }
 }
 

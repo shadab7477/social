@@ -6,6 +6,7 @@ use App\Enums\ConnectionStatus;
 use App\Enums\SocialPlatform;
 use App\Models\OAuthTransaction;
 use App\Models\SocialConnection;
+use App\Models\SocialProfile;
 use App\Models\SocialTokenEvent;
 use App\Services\Social\Registry\SocialProviderManager;
 use Exception;
@@ -171,39 +172,24 @@ class SocialOAuthController extends Controller
             $tokenDto = $oauthProvider->handleCallback($code, $transaction);
 
             // 6. Create or restore & update SocialConnection (handles soft-deleted reconnects without 1062 constraint errors)
-            $connectionData = [
-                'account_name' => $tokenDto->accountName ?? 'Authorized Account',
-                'account_email' => $tokenDto->accountEmail,
-                'avatar_url' => $tokenDto->avatarUrl,
-                'access_token' => $tokenDto->accessToken,
-                'refresh_token' => $tokenDto->refreshToken,
-                'token_expires_at' => $tokenDto->expiresAt,
-                'refresh_token_expires_at' => $tokenDto->refreshTokenExpiresAt,
-                'scopes' => $tokenDto->scopes,
-                'status' => ConnectionStatus::CONNECTED,
-                'last_sync_at' => now(),
-                'last_error_message' => null,
-            ];
-
-            $connection = SocialConnection::withoutGlobalScopes()
-                ->withTrashed()
-                ->where('workspace_id', $transaction->workspace_id)
-                ->where('platform', $platform)
-                ->where('account_id', $tokenDto->accountId)
-                ->first();
-
-            if ($connection) {
-                if ($connection->trashed()) {
-                    $connection->restore();
-                }
-                $connection->update($connectionData);
-            } else {
-                $connection = SocialConnection::withoutGlobalScopes()->create(array_merge([
-                    'workspace_id' => $transaction->workspace_id,
-                    'platform' => $platform,
-                    'account_id' => $tokenDto->accountId,
-                ], $connectionData));
-            }
+            $connection = SocialConnection::upsertRestoringTrashed(
+                $transaction->workspace_id,
+                $platform,
+                (string) $tokenDto->accountId,
+                [
+                    'account_name' => $tokenDto->accountName ?? 'Authorized Account',
+                    'account_email' => $tokenDto->accountEmail,
+                    'avatar_url' => $tokenDto->avatarUrl,
+                    'access_token' => $tokenDto->accessToken,
+                    'refresh_token' => $tokenDto->refreshToken,
+                    'token_expires_at' => $tokenDto->expiresAt,
+                    'refresh_token_expires_at' => $tokenDto->refreshTokenExpiresAt,
+                    'scopes' => $tokenDto->scopes,
+                    'status' => ConnectionStatus::CONNECTED,
+                    'last_sync_at' => now(),
+                    'last_error_message' => null,
+                ]
+            );
 
             // 7. Audit Log Token Event
             SocialTokenEvent::create([
@@ -240,12 +226,10 @@ class SocialOAuthController extends Controller
                 $importedCount = 0;
                 foreach ($discoveredProfiles as $profileDto) {
                     $pData = is_array($profileDto) ? $profileDto : $profileDto->toArray();
-                    \App\Models\SocialProfile::withoutGlobalScopes()->updateOrCreate(
-                        [
-                            'workspace_id' => $transaction->workspace_id,
-                            'platform' => $pData['platform'],
-                            'profile_id' => $pData['profileId'],
-                        ],
+                    SocialProfile::upsertRestoringTrashed(
+                        $transaction->workspace_id,
+                        (string) $pData['platform'],
+                        (string) $pData['profileId'],
                         [
                             'connection_id' => $connection->id,
                             'name' => $pData['name'],

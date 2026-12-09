@@ -197,5 +197,67 @@ class SocialOAuthSecurityTest extends TestCase
         $this->assertEquals('sharmarestaurant', $igProfile->username);
         $this->assertEquals($client->id, $igProfile->client_id);
     }
+
+    /**
+     * Test re-importing a previously deleted SocialProfile restores it cleanly without 1062 duplicate key crash.
+     */
+    public function test_reimporting_soft_deleted_profile_restores_without_500_duplicate_error(): void
+    {
+        $owner = User::factory()->create();
+        $workspace = app(WorkspaceManagerService::class)->createWorkspace($owner, 'Restore Lab');
+
+        $connection = SocialConnection::create([
+            'workspace_id' => $workspace->id,
+            'platform' => SocialPlatform::FACEBOOK,
+            'account_id' => '999888777',
+            'account_name' => 'Agency FB Account',
+            'access_token' => 'sample_token',
+            'scopes' => ['pages_show_list'],
+        ]);
+
+        $deletedProfile = SocialProfile::create([
+            'workspace_id' => $workspace->id,
+            'connection_id' => $connection->id,
+            'platform' => SocialPlatform::FACEBOOK,
+            'profile_id' => '380027015199884',
+            'name' => 'PHD University Old',
+            'capabilities' => ['supports_text' => true],
+            'is_active' => false,
+            'publishing_enabled' => false,
+        ]);
+        $deletedProfile->delete();
+        $this->assertSoftDeleted('social_profiles', ['id' => $deletedProfile->id]);
+
+        $discoveredProfiles = [
+            new DiscoveredProfileDTO(
+                platform: 'facebook',
+                profileId: '380027015199884',
+                name: 'PHD University',
+                accessToken: 'new_page_token',
+                capabilities: ['supports_text' => true, 'supports_images' => true]
+            ),
+        ];
+
+        session([
+            'active_workspace_id' => $workspace->id,
+            'pending_connection_id' => $connection->id,
+            'pending_discovered_profiles' => serialize($discoveredProfiles),
+        ]);
+
+        $this->actingAs($owner);
+        app()->instance('current_workspace', $workspace);
+
+        Livewire::test(AccountManager::class)
+            ->set('assignClientId', null)
+            ->set('selectedProfileIds', ['380027015199884'])
+            ->call('importSelectedProfiles')
+            ->assertSet('showProfileModal', false);
+
+        $restored = $deletedProfile->fresh();
+        $this->assertNull($restored->deleted_at);
+        $this->assertEquals('PHD University', $restored->name);
+        $this->assertTrue($restored->is_active);
+        $this->assertTrue($restored->publishing_enabled);
+    }
 }
 
