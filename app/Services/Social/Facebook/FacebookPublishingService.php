@@ -31,6 +31,14 @@ class FacebookPublishingService implements SocialProviderInterface, PublishingPr
      */
     public function publish(SocialProfile $profile, PublishingPayloadDTO $payload): PublishingResultDTO
     {
+        if ($profile->isAssistedChannel()) {
+            $targetUrl = $profile->assistedTargetUrl() ?: 'https://www.facebook.com';
+            return PublishingResultDTO::assistedReady(
+                $targetUrl,
+                "Ready to share manually to {$profile->name}. Use 'Copy & Open Facebook' in My Posts."
+            );
+        }
+
         // 1. Resolve Access Token (Page-specific token preferred, fallback to connection user token)
         $token = $profile->access_token ?? $profile->connection?->access_token;
         if (empty($token)) {

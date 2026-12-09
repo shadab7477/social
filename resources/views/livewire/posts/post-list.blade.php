@@ -52,6 +52,10 @@
                 <i class="bi bi-exclamation-triangle me-1"></i> Failed
                 <span class="badge {{ $statusFilter === 'failed' ? 'bg-white text-danger' : 'bg-danger text-white' }} ms-1 rounded-pill">{{ $metrics['failed'] }}</span>
             </button>
+            <button wire:click="setStatusFilter('approved')" class="btn btn-sm rounded-pill px-3 py-2 fw-semibold transition {{ $statusFilter === 'approved' ? 'btn-info text-white' : 'btn-light border bg-white text-info' }}">
+                <i class="bi bi-send-check me-1"></i> Ready to Share
+                <span class="badge {{ $statusFilter === 'approved' ? 'bg-white text-info' : 'bg-info text-white' }} ms-1 rounded-pill">{{ $metrics['approved'] ?? 0 }}</span>
+            </button>
             <button wire:click="setStatusFilter('pending_approval')" class="btn btn-sm rounded-pill px-3 py-2 fw-semibold transition {{ $statusFilter === 'pending_approval' ? 'btn-dark' : 'btn-light border bg-white' }}">
                 <i class="bi bi-hourglass-split me-1 text-warning"></i> Needs Approval
                 <span class="badge {{ $statusFilter === 'pending_approval' ? 'bg-white text-dark' : 'bg-light text-secondary border' }} ms-1 rounded-pill">{{ $metrics['pending_approval'] }}</span>
@@ -116,6 +120,7 @@
                             $firstVariant = $post->variants->first();
                             $firstMedia = $firstVariant?->mediaAssets?->first();
                             $hasFailedVariant = $post->variants->contains(fn($v) => $v->status === \App\Enums\PostStatus::FAILED);
+                            $assistedVariant = $post->variants->first(fn($v) => $v->status === \App\Enums\PostStatus::APPROVED && $v->socialProfile?->isAssistedChannel());
                         @endphp
                         <tr>
                             <!-- Content & Thumbnail -->
@@ -221,6 +226,21 @@
                             <!-- Action Buttons -->
                             <td class="text-end" data-label="Actions">
                                 <div class="d-flex justify-content-end gap-1">
+                                    @if($assistedVariant)
+                                        @php
+                                            $assistedCaption = $assistedVariant->getEffectiveCaption();
+                                            $assistedUrl = $assistedVariant->external_post_url ?: ($assistedVariant->socialProfile?->assistedTargetUrl() ?? 'https://www.facebook.com');
+                                        @endphp
+                                        <button type="button"
+                                            class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
+                                            title="Copy caption & open Facebook Group/Profile"
+                                            onclick="navigator.clipboard.writeText(@js($assistedCaption)); window.open(@js($assistedUrl), '_blank'); this.innerHTML='<i class=\'bi bi-check2\'></i> Copied!'; setTimeout(() => this.innerHTML='<i class=\'bi bi-box-arrow-up-right\'></i> Share', 2500);">
+                                            <i class="bi bi-box-arrow-up-right"></i> Share
+                                        </button>
+                                        <button type="button" wire:click="markAssistedPublished({{ $assistedVariant->id }})" class="btn btn-sm btn-outline-success" title="Mark as Posted" aria-label="Mark as Posted">
+                                            <i class="bi bi-check2-all"></i>
+                                        </button>
+                                    @endif
                                     <button wire:click="openDetailModal({{ $post->id }})" class="btn btn-sm btn-outline-secondary" title="Inspect Post Details" aria-label="Inspect Post Details">
                                         <i class="bi bi-eye"></i>
                                     </button>
@@ -397,6 +417,30 @@
                                             @if($variant->custom_caption)
                                                 <div class="small bg-light p-2 rounded mb-2 text-dark">
                                                     <span class="text-muted fw-bold">Custom Override:</span> {{ $variant->custom_caption }}
+                                                </div>
+                                            @endif
+
+                                            @if($variant->status === \App\Enums\PostStatus::APPROVED && $variant->socialProfile?->isAssistedChannel())
+                                                @php
+                                                    $modalAssistedCaption = $variant->getEffectiveCaption();
+                                                    $modalAssistedUrl = $variant->external_post_url ?: ($variant->socialProfile?->assistedTargetUrl() ?? 'https://www.facebook.com');
+                                                @endphp
+                                                <div class="alert alert-info border-0 p-3 mb-2 rounded-3">
+                                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                                        <div class="small text-dark">
+                                                            <strong>Ready for Assisted Share ({{ $variant->socialProfile?->channelSubtypeLabel() ?? 'Facebook' }}):</strong> Click to copy caption and open Facebook.
+                                                        </div>
+                                                        <div class="d-flex gap-2">
+                                                            <button type="button"
+                                                                class="btn btn-xs btn-primary"
+                                                                onclick="navigator.clipboard.writeText(@js($modalAssistedCaption)); window.open(@js($modalAssistedUrl), '_blank');">
+                                                                <i class="bi bi-clipboard me-1"></i> Copy &amp; Open FB
+                                                            </button>
+                                                            <button type="button" wire:click="markAssistedPublished({{ $variant->id }})" class="btn btn-xs btn-success">
+                                                                <i class="bi bi-check2-all me-1"></i> Mark Posted
+                                                            </button>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             @endif
 

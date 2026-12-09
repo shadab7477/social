@@ -111,7 +111,28 @@ class PublishPostVariantJob implements ShouldQueue
                 ]);
             }
 
-            if ($result->success) {
+            if ($result->assistedReady) {
+                $settings = is_array($variant->platform_settings) ? $variant->platform_settings : [];
+                $settings['assisted_ready'] = true;
+                $settings['assisted_message'] = $result->errorMessage;
+
+                $variant->update([
+                    'status' => PostStatus::APPROVED,
+                    'external_post_id' => $result->providerPostId,
+                    'external_post_url' => $result->postUrl,
+                    'platform_settings' => $settings,
+                    'error_message' => null,
+                ]);
+
+                if ($publishingRecord) {
+                    $publishingRecord->update([
+                        'status' => 'completed',
+                        'completed_at' => now(),
+                    ]);
+                }
+
+                $this->resolveParentPostStatus($variant->post);
+            } elseif ($result->success) {
                 $variant->update([
                     'status' => PostStatus::PUBLISHED,
                     'external_post_id' => $result->providerPostId,
@@ -184,19 +205,7 @@ class PublishPostVariantJob implements ShouldQueue
      */
     protected function resolveParentPostStatus(Post $post): void
     {
-        $variants = $post->variants()->get();
-        $total = $variants->count();
-        $publishedCount = $variants->where('status', PostStatus::PUBLISHED)->count();
-        $failedCount = $variants->where('status', PostStatus::FAILED)->count();
-
-        if ($publishedCount === $total) {
-            $post->update(['status' => PostStatus::PUBLISHED]);
-        } elseif ($failedCount === $total) {
-            $post->update(['status' => PostStatus::FAILED]);
-        } elseif ($publishedCount > 0 && ($publishedCount + $failedCount === $total)) {
-            // Some published, some failed -> PARTIALLY PUBLISHED!
-            $post->update(['status' => PostStatus::PARTIALLY_PUBLISHED]);
-        }
+        $post->resolveStatusFromVariants();
     }
 }
 

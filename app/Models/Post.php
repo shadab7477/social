@@ -83,5 +83,31 @@ class Post extends Model
     {
         return $this->status === PostStatus::SCHEDULED;
     }
+
+    /**
+     * Recompute and persist the master Post status from all child PostVariants.
+     */
+    public function resolveStatusFromVariants(): void
+    {
+        $variants = $this->variants()->get();
+        $total = $variants->count();
+        if ($total === 0) {
+            return;
+        }
+
+        $publishedCount = $variants->where('status', PostStatus::PUBLISHED)->count();
+        $assistedCount = $variants->where('status', PostStatus::APPROVED)->count();
+        $failedCount = $variants->where('status', PostStatus::FAILED)->count();
+
+        if ($publishedCount === $total) {
+            $this->update(['status' => PostStatus::PUBLISHED]);
+        } elseif ($failedCount === $total) {
+            $this->update(['status' => PostStatus::FAILED]);
+        } elseif ($assistedCount > 0 && ($publishedCount + $assistedCount === $total)) {
+            $this->update(['status' => $publishedCount > 0 ? PostStatus::PARTIALLY_PUBLISHED : PostStatus::APPROVED]);
+        } elseif ($publishedCount > 0 && ($publishedCount + $failedCount === $total)) {
+            $this->update(['status' => PostStatus::PARTIALLY_PUBLISHED]);
+        }
+    }
 }
 

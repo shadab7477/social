@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SocialHubPost Quick Publisher</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="shell">
+    <div class="brand">
+      <div class="brand-badge">S</div>
+      <div>
+        <div class="brand-title">SocialHubPost</div>
+        <div class="brand-sub">Quick Composer &amp; FB Group Queue</div>
+      </div>
+    </div>
+
+    <button id="btnSendTab" class="btn btn-primary" type="button">
+      Schedule Current Tab
+    </button>
+
+    <button id="btnShareQueue" class="btn btn-secondary" type="button">
+      Open FB Group / Profile Queue
+    </button>
+
+    <button id="btnSocialAccounts" class="btn btn-ghost" type="button">
+      Connect Channels &amp; Accounts
+    </button>
+
+    <div class="settings">
+      <label for="appUrlInput">Workspace URL</label>
+      <div class="url-row">
+        <input id="appUrlInput" type="url" placeholder="https://socialhubpost.com">
+        <button id="btnSaveUrl" class="btn-save" type="button">Save</button>
+      </div>
+      <div id="statusMsg" class="status"></div>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

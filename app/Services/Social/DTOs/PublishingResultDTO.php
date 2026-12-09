@@ -12,6 +12,7 @@ readonly class PublishingResultDTO
         public ?string $errorCode = null,
         public bool $retriable = false,
         public array $rawResponse = [],
+        public bool $assistedReady = false,
     ) {}
 
     public static function successful(string $postId, ?string $postUrl = null, array $raw = []): self
@@ -21,6 +22,17 @@ readonly class PublishingResultDTO
             providerPostId: $postId,
             postUrl: $postUrl,
             rawResponse: $raw,
+        );
+    }
+
+    public static function assistedReady(string $targetUrl, string $message): self
+    {
+        return new self(
+            success: true,
+            providerPostId: 'assisted_' . uniqid(),
+            postUrl: $targetUrl,
+            errorMessage: $message,
+            assistedReady: true,
         );
     }
 

@@ -35,6 +35,14 @@ class PostList extends Component
 
     protected $paginationTheme = 'bootstrap';
 
+    public function mount(): void
+    {
+        $requestedStatus = (string) request()->query('status', '');
+        if (in_array($requestedStatus, ['all', 'scheduled', 'published', 'failed', 'pending_approval', 'draft', 'approved'], true)) {
+            $this->statusFilter = $requestedStatus;
+        }
+    }
+
     public function updatingSearch(): void
     {
         $this->resetPage();
@@ -194,6 +202,33 @@ class PostList extends Component
         $this->feedbackType = 'warning';
     }
 
+    /**
+     * Mark an Assisted Share variant (FB Group / Personal Profile) as published after manual posting.
+     */
+    public function markAssistedPublished(int $variantId): void
+    {
+        $variant = PostVariant::with(['post', 'socialProfile'])->whereHas('post')->find($variantId);
+        if (!$variant) {
+            return;
+        }
+
+        $settings = is_array($variant->platform_settings) ? $variant->platform_settings : [];
+        $settings['assisted_ready'] = false;
+        $settings['assisted_completed_at'] = now()->toIso8601String();
+
+        $variant->update([
+            'status' => PostStatus::PUBLISHED,
+            'published_at' => now(),
+            'platform_settings' => $settings,
+            'error_message' => null,
+        ]);
+
+        $variant->post->resolveStatusFromVariants();
+
+        $this->feedbackMessage = "Marked '{$variant->socialProfile?->name}' as posted!";
+        $this->feedbackType = 'success';
+    }
+
     public function render()
     {
         $query = Post::query()
@@ -206,6 +241,11 @@ class PostList extends Component
                 $query->where(function ($q) {
                     $q->where('status', PostStatus::FAILED)
                       ->orWhereHas('variants', fn($v) => $v->where('status', PostStatus::FAILED));
+                });
+            } elseif ($this->statusFilter === 'approved') {
+                $query->where(function ($q) {
+                    $q->where('status', PostStatus::APPROVED)
+                      ->orWhereHas('variants', fn($v) => $v->where('status', PostStatus::APPROVED));
                 });
             } else {
                 $query->where('status', $this->statusFilter);
@@ -244,6 +284,9 @@ class PostList extends Component
                 ->orWhereHas('variants', fn($v) => $v->where('status', PostStatus::FAILED))
                 ->count(),
             'pending_approval' => Post::where('status', PostStatus::PENDING_APPROVAL)->count(),
+            'approved' => Post::where('status', PostStatus::APPROVED)
+                ->orWhereHas('variants', fn($v) => $v->where('status', PostStatus::APPROVED))
+                ->count(),
             'draft' => Post::where('status', PostStatus::DRAFT)->count(),
         ];
 

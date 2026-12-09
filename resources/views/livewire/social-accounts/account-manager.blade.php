@@ -7,6 +7,12 @@
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('extension.download') }}" class="btn btn-sm btn-white bg-white border rounded-pill px-3 fw-semibold text-decoration-none text-dark">
+                <i class="bi bi-puzzle text-indigo me-1" aria-hidden="true"></i> Chrome Extension
+            </a>
+            <button type="button" wire:click="openAssistedModal('group')" class="btn btn-sm btn-white bg-white border rounded-pill px-3 fw-semibold">
+                <i class="bi bi-people text-primary me-1" aria-hidden="true"></i> Add FB Group / Profile
+            </button>
             <button type="button" class="btn btn-sm btn-white bg-white border rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#clientConnectModal">
                 <i class="bi bi-link-45deg text-primary me-1" aria-hidden="true"></i> Share Client Connect Link
             </button>
@@ -69,9 +75,18 @@
                                                     </span>
                                                 @endif
                                                 <div class="min-w-0 flex-grow-1">
-                                                    <div class="fw-semibold text-dark text-truncate">{{ $profile->name }}</div>
+                                                    <div class="fw-semibold text-dark text-truncate d-flex align-items-center gap-1 flex-wrap">
+                                                        <span>{{ $profile->name }}</span>
+                                                        @if ($profile->isAssistedChannel())
+                                                            <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill" style="font-size: 0.65rem;">
+                                                                {{ $profile->channelSubtypeLabel() ?? 'Assisted' }} · 1-Click Share
+                                                            </span>
+                                                        @endif
+                                                    </div>
                                                     @if ($profile->username)
                                                         <div class="text-muted small text-truncate">&#64;{{ $profile->username }}</div>
+                                                    @elseif ($profile->isAssistedChannel() && $profile->assistedTargetUrl())
+                                                        <div class="text-muted small text-truncate" style="max-width: 240px;">{{ $profile->assistedTargetUrl() }}</div>
                                                     @endif
                                                 </div>
                                             </div>
@@ -246,6 +261,11 @@
                                     </ul>
                                 </div>
                             </div>
+                            @if ($platform->value === 'facebook')
+                                <button type="button" wire:click="openAssistedModal('group')" class="btn btn-link btn-sm text-decoration-none p-0 mt-2 small fw-semibold text-primary d-inline-flex align-items-center gap-1" style="font-size: 0.74rem;">
+                                    <i class="bi bi-people-fill"></i> + Connect FB Group or Personal Profile
+                                </button>
+                            @endif
                         @else
                             <button type="button" class="btn btn-light border btn-sm rounded-pill w-100 text-muted" disabled>
                                 <i class="bi bi-clock me-1" aria-hidden="true"></i> Coming Soon
@@ -387,4 +407,69 @@
             </div>
         </div>
     </div>
+
+    <!-- Add Assisted Facebook Group / Personal Profile Modal -->
+    @if ($showAssistedModal)
+        <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(15, 23, 42, 0.58); backdrop-filter: blur(4px);">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg rounded-3">
+                    <div class="modal-header border-bottom py-3">
+                        <div>
+                            <h5 class="modal-title fs-6 fw-bold mb-0">
+                                <i class="bi bi-facebook text-primary me-1"></i> Connect Facebook Group or Personal Profile
+                            </h5>
+                            <span class="text-muted small">Safe 1-Click Assisted Publishing (Buffer / Publer workflow)</span>
+                        </div>
+                        <button type="button" class="btn-close" wire:click="$set('showAssistedModal', false)"></button>
+                    </div>
+                    <form wire:submit="saveAssistedChannel">
+                        <div class="modal-body p-4">
+                            <div class="alert alert-info border-0 small py-2 mb-3">
+                                <i class="bi bi-shield-check me-1"></i>
+                                Meta blocked direct third-party auto-posting to Groups &amp; Personal Profiles, so SocialHubPost prepares your scheduled post and gives you a <strong>1-Click Copy &amp; Open Facebook</strong> button with zero ban risk.
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Destination Type</label>
+                                <div class="d-flex gap-2">
+                                    <button type="button" wire:click="$set('assistedSubtype', 'group')" class="btn btn-sm flex-grow-1 {{ $assistedSubtype === 'group' ? 'btn-primary' : 'btn-light border' }}">
+                                        <i class="bi bi-people-fill me-1"></i> Facebook Group
+                                    </button>
+                                    <button type="button" wire:click="$set('assistedSubtype', 'profile')" class="btn btn-sm flex-grow-1 {{ $assistedSubtype === 'profile' ? 'btn-primary' : 'btn-light border' }}">
+                                        <i class="bi bi-person-circle me-1"></i> Personal Profile
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">{{ $assistedSubtype === 'group' ? 'Group Name' : 'Profile Name' }}</label>
+                                <input type="text" class="form-control @error('assistedName') is-invalid @enderror" wire:model="assistedName" placeholder="{{ $assistedSubtype === 'group' ? 'e.g. Freelancers India Community' : 'e.g. Shadab Khan (Personal)' }}" required>
+                                @error('assistedName') <div class="invalid-feedback small">{{ $message }}</div> @enderror
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Facebook {{ $assistedSubtype === 'group' ? 'Group' : 'Profile' }} URL</label>
+                                <input type="url" class="form-control @error('assistedUrl') is-invalid @enderror" wire:model="assistedUrl" placeholder="{{ $assistedSubtype === 'group' ? 'https://www.facebook.com/groups/yourgroup' : 'https://www.facebook.com/your.username' }}" required>
+                                @error('assistedUrl') <div class="invalid-feedback small">{{ $message }}</div> @enderror
+                            </div>
+
+                            <div class="mb-0">
+                                <label class="form-label small fw-semibold">Assign Client (Optional)</label>
+                                <select class="form-select form-select-sm" wire:model="assistedClientId">
+                                    <option value="">Workspace General</option>
+                                    @foreach ($clients as $client)
+                                        <option value="{{ $client->id }}">{{ $client->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="modal-footer bg-light py-2">
+                            <button type="button" class="btn btn-sm btn-secondary" wire:click="$set('showAssistedModal', false)">Cancel</button>
+                            <button type="submit" class="btn btn-sm btn-primary fw-semibold">Save Destination</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endif
 </div>

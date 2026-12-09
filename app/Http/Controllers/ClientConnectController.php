@@ -42,17 +42,7 @@ class ClientConnectController extends Controller
             abort(404, "Unsupported social platform: {$platform}");
         }
 
-        // Validate API credentials configured
-        $clientId = match ($platformEnum) {
-            SocialPlatform::FACEBOOK,
-            SocialPlatform::INSTAGRAM => config('services.facebook.client_id', env('META_APP_ID')),
-            SocialPlatform::LINKEDIN => config('services.linkedin.client_id', env('LINKEDIN_CLIENT_ID')),
-            SocialPlatform::YOUTUBE,
-            SocialPlatform::GOOGLE_BUSINESS => config('services.google.client_id', env('GOOGLE_CLIENT_ID')),
-            SocialPlatform::PINTEREST => config('services.pinterest.client_id', env('PINTEREST_CLIENT_ID')),
-            SocialPlatform::TIKTOK => config('services.tiktok.client_key', env('TIKTOK_CLIENT_KEY')),
-            default => null,
-        };
+        $clientId = $this->providerManager->resolveClientId($platformEnum);
 
         if (empty($clientId) && !app()->environment('testing')) {
             return redirect()->route('client-connect.show', ['uuid' => $uuid])
@@ -65,7 +55,7 @@ class ClientConnectController extends Controller
         }
 
         $stateToken = Str::random(64);
-        $callbackPlatform = ($platformEnum === SocialPlatform::INSTAGRAM) ? 'facebook' : $platform;
+        $callbackPlatform = $this->providerManager->resolveCallbackPlatform($platformEnum);
         $redirectUrl = route('oauth.callback', ['platform' => $callbackPlatform]);
 
         // Create transaction assigned to the workspace owner

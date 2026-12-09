@@ -73,6 +73,14 @@ class PostComposer extends Component
             $this->selectedClientId = $firstClient->id;
         }
 
+        // Support prefilling from Chrome Extension / bookmarklet (?caption=...&link=...)
+        if (request()->filled('caption')) {
+            $this->baseCaption = trim((string) request()->query('caption'));
+        }
+        if (request()->filled('link')) {
+            $this->destinationLink = trim((string) request()->query('link'));
+        }
+
         // Pre-select first 2 profiles if available
         $profiles = SocialProfile::where('publishing_enabled', true)->take(2)->get();
         foreach ($profiles as $p) {
@@ -460,10 +468,13 @@ class PostComposer extends Component
         if (!empty($publishErrors)) {
             session()->flash('error', 'Publishing failed: ' . $publishErrors[0]);
         } else {
-            $message = match ($action) {
-                'draft' => "Post draft saved successfully!",
-                'schedule' => "Post scheduled for " . $scheduledAt->format('M d, Y h:i A') . "!",
-                'now' => "Post processed for publishing!",
+            $post->refresh();
+            $hasAssistedReady = $action === 'now' && $post->variants()->where('status', PostStatus::APPROVED)->exists();
+            $message = match (true) {
+                $action === 'draft' => "Post draft saved successfully!",
+                $action === 'schedule' => "Post scheduled for " . $scheduledAt->format('M d, Y h:i A') . "!",
+                $hasAssistedReady => "Post ready for Assisted Share! Click 'Copy & Open FB' on your Group/Profile post below.",
+                default => "Post processed for publishing!",
             };
             session()->flash('success', $message);
         }

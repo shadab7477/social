@@ -83,6 +83,29 @@ Route::middleware(['auth', 'workspace'])->group(function () {
         Route::get('/composer', \App\Livewire\Composer\PostComposer::class)->name('composer');
         Route::get('/media', \App\Livewire\MediaLibrary\MediaManager::class)->name('media.index');
         Route::get('/social-accounts', \App\Livewire\SocialAccounts\AccountManager::class)->name('social-accounts.index');
+        Route::get('/extension/download', function () {
+            $extensionDir = base_path('chrome-extension');
+            abort_unless(is_dir($extensionDir), 404, 'Extension package not found.');
+
+            $zipPath = storage_path('app/socialhubpost-chrome-extension-' . uniqid() . '.zip');
+            $zip = new \ZipArchive();
+            if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+                abort(500, 'Could not build extension archive.');
+            }
+
+            $files = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($extensionDir, \FilesystemIterator::SKIP_DOTS)
+            );
+            foreach ($files as $file) {
+                if (!$file->isDir()) {
+                    $relativePath = 'socialhubpost-extension/' . ltrim(str_replace([$extensionDir, '\\'], ['', '/'], $file->getPathname()), '/');
+                    $zip->addFile($file->getPathname(), $relativePath);
+                }
+            }
+            $zip->close();
+
+            return response()->download($zipPath, 'socialhubpost-chrome-extension.zip')->deleteFileAfterSend(true);
+        })->name('extension.download');
         Route::get('/oauth/connect/{platform}', [\App\Http\Controllers\SocialOAuthController::class, 'connect'])->name('oauth.connect');
         Route::get('/inbox', \App\Livewire\Inbox\UnifiedInbox::class)->name('inbox.index');
         Route::get('/clients', \App\Livewire\Clients\ClientManager::class)->name('clients.index');

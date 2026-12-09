@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Http;
 class InstagramPublishingService implements SocialProviderInterface, PublishingProviderInterface
 {
     protected string $graphVersion = 'v20.0';
+    protected string $activeGraphBase = 'https://graph.facebook.com/v20.0';
 
     public function getPlatform(): SocialPlatform
     {
@@ -35,6 +36,10 @@ class InstagramPublishingService implements SocialProviderInterface, PublishingP
         if (empty($token)) {
             return PublishingResultDTO::failed("Missing access token for Instagram account '{$profile->name}'.", 'ERR_NO_TOKEN', false);
         }
+
+        $this->activeGraphBase = ($profile->metadata['auth_provider'] ?? null) === 'instagram_login'
+            ? 'https://graph.instagram.com/v21.0'
+            : "https://graph.facebook.com/{$this->graphVersion}";
 
         $igUserId = $profile->profile_id;
         $mediaUrls = array_values(array_filter($payload->mediaUrls));
@@ -73,7 +78,7 @@ class InstagramPublishingService implements SocialProviderInterface, PublishingP
     {
         // 1. Create Media Container
         $containerResponse = Http::withToken($token)
-            ->post("https://graph.facebook.com/{$this->graphVersion}/{$igUserId}/media", [
+            ->post("{$this->activeGraphBase}/{$igUserId}/media", [
                 'image_url' => $imageUrl,
                 'caption' => $payload->caption,
             ]);
@@ -101,7 +106,7 @@ class InstagramPublishingService implements SocialProviderInterface, PublishingP
     {
         // 1. Create Reels Container
         $containerResponse = Http::withToken($token)
-            ->post("https://graph.facebook.com/{$this->graphVersion}/{$igUserId}/media", [
+            ->post("{$this->activeGraphBase}/{$igUserId}/media", [
                 'media_type' => 'REELS',
                 'video_url' => $videoUrl,
                 'caption' => $payload->caption,
@@ -146,7 +151,7 @@ class InstagramPublishingService implements SocialProviderInterface, PublishingP
             }
 
             $childResponse = Http::withToken($token)
-                ->post("https://graph.facebook.com/{$this->graphVersion}/{$igUserId}/media", $params);
+                ->post("{$this->activeGraphBase}/{$igUserId}/media", $params);
 
             if (!$childResponse->successful()) {
                 return $this->formatError($childResponse, "Failed to create Instagram carousel item");
@@ -163,7 +168,7 @@ class InstagramPublishingService implements SocialProviderInterface, PublishingP
 
         // 2. Create Parent Carousel Container
         $parentResponse = Http::withToken($token)
-            ->post("https://graph.facebook.com/{$this->graphVersion}/{$igUserId}/media", [
+            ->post("{$this->activeGraphBase}/{$igUserId}/media", [
                 'media_type' => 'CAROUSEL',
                 'caption' => $payload->caption,
                 'children' => implode(',', $childIds),
@@ -190,7 +195,7 @@ class InstagramPublishingService implements SocialProviderInterface, PublishingP
     protected function publishContainer(string $igUserId, string $token, string $creationId): PublishingResultDTO
     {
         $response = Http::withToken($token)
-            ->post("https://graph.facebook.com/{$this->graphVersion}/{$igUserId}/media_publish", [
+            ->post("{$this->activeGraphBase}/{$igUserId}/media_publish", [
                 'creation_id' => $creationId,
             ]);
 
@@ -199,7 +204,7 @@ class InstagramPublishingService implements SocialProviderInterface, PublishingP
 
             // Query permalink
             $detailsResponse = Http::withToken($token)
-                ->get("https://graph.facebook.com/{$this->graphVersion}/{$publishedMediaId}", [
+                ->get("{$this->activeGraphBase}/{$publishedMediaId}", [
                     'fields' => 'id,permalink',
                 ]);
 
@@ -218,7 +223,7 @@ class InstagramPublishingService implements SocialProviderInterface, PublishingP
     {
         for ($i = 0; $i < $maxRetries; $i++) {
             $statusResponse = Http::withToken($token)
-                ->get("https://graph.facebook.com/{$this->graphVersion}/{$creationId}", [
+                ->get("{$this->activeGraphBase}/{$creationId}", [
                     'fields' => 'status_code,status',
                 ]);
 
@@ -248,8 +253,12 @@ class InstagramPublishingService implements SocialProviderInterface, PublishingP
     public function checkPublishStatus(SocialProfile $profile, string $providerPostId): PublishingResultDTO
     {
         $token = $profile->access_token ?? $profile->connection?->access_token;
+        $base = ($profile->metadata['auth_provider'] ?? null) === 'instagram_login'
+            ? 'https://graph.instagram.com/v21.0'
+            : "https://graph.facebook.com/{$this->graphVersion}";
+
         $response = Http::withToken($token)
-            ->get("https://graph.facebook.com/{$this->graphVersion}/{$providerPostId}", [
+            ->get("{$base}/{$providerPostId}", [
                 'fields' => 'id,permalink,media_type',
             ]);
 

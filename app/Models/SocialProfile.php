@@ -95,6 +95,25 @@ class SocialProfile extends Model
         return !empty($this->capabilities[$capability]);
     }
 
+    public function isAssistedChannel(): bool
+    {
+        return ($this->metadata['publishing_mode'] ?? null) === 'assisted';
+    }
+
+    public function assistedTargetUrl(): ?string
+    {
+        return $this->metadata['target_url'] ?? $this->profile_url;
+    }
+
+    public function channelSubtypeLabel(): ?string
+    {
+        return match ($this->metadata['channel_subtype'] ?? null) {
+            'group' => 'FB Group',
+            'profile' => 'Personal Profile',
+            default => null,
+        };
+    }
+
     /**
      * Update, restore if soft-deleted, or create a profile matching the unique workspace/platform/profile key.
      */

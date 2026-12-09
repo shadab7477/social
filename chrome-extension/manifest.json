@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "SocialHubPost Quick Publisher",
+  "version": "1.0.0",
+  "description": "Save web pages, text, or links to SocialHubPost Composer and launch your Facebook Group & Profile share queue.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "SocialHubPost Quick Publisher",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "permissions": [
+    "contextMenus",
+    "tabs",
+    "storage"
+  ]
+}

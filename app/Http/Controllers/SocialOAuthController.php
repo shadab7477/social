@@ -43,17 +43,7 @@ class SocialOAuthController extends Controller
             abort(403, "You do not have permission to connect social accounts in this workspace.");
         }
 
-        // Validate platform credentials before redirecting to avoid 3rd party invalid client_id error
-        $clientId = match ($platformEnum) {
-            SocialPlatform::FACEBOOK,
-            SocialPlatform::INSTAGRAM => config('services.facebook.client_id', env('META_APP_ID')),
-            SocialPlatform::LINKEDIN => config('services.linkedin.client_id', env('LINKEDIN_CLIENT_ID')),
-            SocialPlatform::YOUTUBE,
-            SocialPlatform::GOOGLE_BUSINESS => config('services.google.client_id', env('GOOGLE_CLIENT_ID')),
-            SocialPlatform::PINTEREST => config('services.pinterest.client_id', env('PINTEREST_CLIENT_ID')),
-            SocialPlatform::TIKTOK => config('services.tiktok.client_key', env('TIKTOK_CLIENT_KEY')),
-            default => null,
-        };
+        $clientId = $this->providerManager->resolveClientId($platformEnum);
 
         if (empty($clientId) && !app()->environment('testing')) {
             $envVarName = match ($platformEnum) {
@@ -77,9 +67,8 @@ class SocialOAuthController extends Controller
 
         $stateToken = Str::random(64);
 
-        // Instagram uses Meta/Facebook Graph OAuth underneath; reuse the facebook callback URI
-        // so users don't need a separate redirect URI whitelisted in Meta
-        $callbackPlatform = ($platformEnum === SocialPlatform::INSTAGRAM) ? 'facebook' : $platform;
+        // Use 'instagram' callback when direct Instagram Login credentials exist; otherwise reuse 'facebook'
+        $callbackPlatform = $this->providerManager->resolveCallbackPlatform($platformEnum);
         $redirectUrl = route('oauth.callback', ['platform' => $callbackPlatform]);
 
         // Save ephemeral transaction record
