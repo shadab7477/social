@@ -478,5 +478,19 @@ class FacebookAndInstagramIntegrationTest extends TestCase
         $this->assertEquals('target_page_777', $profiles[0]->profileId);
         $this->assertEquals('Granular Scope Page', $profiles[0]->name);
     }
+
+    public function test_meta_reviewer_demo_seeder_creates_working_agency_account(): void
+    {
+        $this->seed(\Database\Seeders\MetaReviewerDemoSeeder::class);
+        // Running twice stays idempotent
+        $this->seed(\Database\Seeders\MetaReviewerDemoSeeder::class);
+
+        $reviewer = User::where('email', \Database\Seeders\MetaReviewerDemoSeeder::DEMO_EMAIL)->first();
+        $this->assertNotNull($reviewer);
+        $this->assertFalse((bool) $reviewer->is_super_admin);
+        $this->assertCount(1, $reviewer->ownedWorkspaces);
+
+        $this->actingAs($reviewer)->get('/social-accounts')->assertOk();
+    }
 }
 
