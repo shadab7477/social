@@ -174,22 +174,35 @@ class AccountManager extends Component
     {
         $workspace = app('current_workspace');
 
-        // Create or find Demo Connection
-        $connection = SocialConnection::firstOrCreate(
-            [
+        // Create, restore, or find Demo Connection
+        $connection = SocialConnection::withoutGlobalScopes()
+            ->withTrashed()
+            ->where('workspace_id', $workspace->id)
+            ->where('platform', SocialPlatform::FACEBOOK)
+            ->where('account_id', 'demo_meta_account_101')
+            ->first();
+
+        if ($connection) {
+            if ($connection->trashed()) {
+                $connection->restore();
+            }
+            $connection->update([
+                'status' => ConnectionStatus::CONNECTED,
+                'last_sync_at' => now(),
+            ]);
+        } else {
+            $connection = SocialConnection::create([
                 'workspace_id' => $workspace->id,
                 'platform' => SocialPlatform::FACEBOOK,
                 'account_id' => 'demo_meta_account_101',
-            ],
-            [
                 'account_name' => $workspace->name . ' (Demo Account)',
                 'account_email' => 'demo@example.com',
                 'access_token' => 'mock_access_token_demo_' . time(),
                 'status' => ConnectionStatus::CONNECTED,
                 'scopes' => ['pages_show_list', 'pages_manage_posts', 'instagram_basic', 'instagram_content_publish'],
                 'last_sync_at' => now(),
-            ]
-        );
+            ]);
+        }
 
         // 1. Demo Facebook Page
         SocialProfile::firstOrCreate(

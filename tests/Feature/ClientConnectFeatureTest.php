@@ -250,4 +250,78 @@ class ClientConnectFeatureTest extends TestCase
         $this->assertStringContainsString('override_default_response_type=true', $url);
         $this->assertStringNotContainsString('scope=', $url);
     }
+
+    public function test_client_oauth_reconnecting_soft_deleted_connection_restores_without_duplicate_error(): void
+    {
+        $owner = User::factory()->create(['name' => 'Agency Boss']);
+        $workspace = Workspace::create([
+            'owner_id' => $owner->id,
+            'name' => 'FIS Workspace',
+            'is_active' => true,
+        ]);
+
+        // Seed an existing soft-deleted SocialConnection matching (workspace_id, platform, account_id)
+        $deletedConn = SocialConnection::create([
+            'workspace_id' => $workspace->id,
+            'platform' => SocialPlatform::FACEBOOK,
+            'account_id' => '1657275685888965',
+            'account_name' => 'Neha Singh Old',
+            'access_token' => 'old_token',
+            'scopes' => ['pages_show_list'],
+            'status' => ConnectionStatus::DISCONNECTED,
+        ]);
+        $deletedConn->delete();
+        $this->assertSoftDeleted('social_connections', ['id' => $deletedConn->id]);
+
+        OAuthTransaction::create([
+            'state_token' => 'reconnect_trashed_state',
+            'workspace_id' => $workspace->id,
+            'user_id' => $owner->id,
+            'platform' => 'facebook',
+            'redirect_url' => route('oauth.callback', ['platform' => 'facebook']),
+            'is_consumed' => false,
+            'expires_at' => now()->addMinutes(15),
+        ]);
+
+        $mockProvider = Mockery::mock(FacebookOAuthService::class);
+        $mockProvider->shouldReceive('handleCallback')->once()->andReturn(new OAuthTokenDTO(
+            accessToken: 'fresh_fb_token_999',
+            refreshToken: null,
+            expiresAt: now()->addDays(60),
+            refreshTokenExpiresAt: null,
+            scopes: ['pages_show_list', 'pages_manage_posts'],
+            accountId: '1657275685888965',
+            accountName: 'Neha Singh',
+            accountEmail: null,
+            avatarUrl: null,
+            raw: [],
+        ));
+        $mockProvider->shouldReceive('discoverProfiles')->once()->andReturn([
+            new DiscoveredProfileDTO(
+                platform: 'facebook',
+                profileId: '380027015199884',
+                name: 'PHD University',
+                accessToken: 'page_tok_abc',
+                capabilities: ['supports_text' => true],
+            ),
+        ]);
+
+        $this->instance(FacebookOAuthService::class, $mockProvider);
+
+        $response = $this->withSession([
+            'client_connect_uuid' => $workspace->uuid,
+            'client_connect_state' => 'reconnect_trashed_state',
+            'client_connect_workspace_id' => $workspace->id,
+        ])->get(route('oauth.callback', [
+            'platform' => 'facebook',
+            'state' => 'reconnect_trashed_state',
+            'code' => 'fb_code_456',
+        ]));
+
+        $response->assertRedirect(route('client-connect.success', ['uuid' => $workspace->uuid]));
+        $restored = $deletedConn->fresh();
+        $this->assertNull($restored->deleted_at);
+        $this->assertEquals('Neha Singh', $restored->account_name);
+        $this->assertEquals(ConnectionStatus::CONNECTED, $restored->status);
+    }
 }

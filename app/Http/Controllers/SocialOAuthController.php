@@ -170,27 +170,40 @@ class SocialOAuthController extends Controller
             // 5. Exchange code for access & refresh tokens
             $tokenDto = $oauthProvider->handleCallback($code, $transaction);
 
-            // 6. Create or update SocialConnection (Tokens are automatically encrypted via Eloquent mutators)
-            $connection = SocialConnection::updateOrCreate(
-                [
+            // 6. Create or restore & update SocialConnection (handles soft-deleted reconnects without 1062 constraint errors)
+            $connectionData = [
+                'account_name' => $tokenDto->accountName ?? 'Authorized Account',
+                'account_email' => $tokenDto->accountEmail,
+                'avatar_url' => $tokenDto->avatarUrl,
+                'access_token' => $tokenDto->accessToken,
+                'refresh_token' => $tokenDto->refreshToken,
+                'token_expires_at' => $tokenDto->expiresAt,
+                'refresh_token_expires_at' => $tokenDto->refreshTokenExpiresAt,
+                'scopes' => $tokenDto->scopes,
+                'status' => ConnectionStatus::CONNECTED,
+                'last_sync_at' => now(),
+                'last_error_message' => null,
+            ];
+
+            $connection = SocialConnection::withoutGlobalScopes()
+                ->withTrashed()
+                ->where('workspace_id', $transaction->workspace_id)
+                ->where('platform', $platform)
+                ->where('account_id', $tokenDto->accountId)
+                ->first();
+
+            if ($connection) {
+                if ($connection->trashed()) {
+                    $connection->restore();
+                }
+                $connection->update($connectionData);
+            } else {
+                $connection = SocialConnection::withoutGlobalScopes()->create(array_merge([
                     'workspace_id' => $transaction->workspace_id,
                     'platform' => $platform,
                     'account_id' => $tokenDto->accountId,
-                ],
-                [
-                    'account_name' => $tokenDto->accountName ?? 'Authorized Account',
-                    'account_email' => $tokenDto->accountEmail,
-                    'avatar_url' => $tokenDto->avatarUrl,
-                    'access_token' => $tokenDto->accessToken,
-                    'refresh_token' => $tokenDto->refreshToken,
-                    'token_expires_at' => $tokenDto->expiresAt,
-                    'refresh_token_expires_at' => $tokenDto->refreshTokenExpiresAt,
-                    'scopes' => $tokenDto->scopes,
-                    'status' => ConnectionStatus::CONNECTED,
-                    'last_sync_at' => now(),
-                    'last_error_message' => null,
-                ]
-            );
+                ], $connectionData));
+            }
 
             // 7. Audit Log Token Event
             SocialTokenEvent::create([
