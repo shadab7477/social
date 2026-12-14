@@ -51,7 +51,7 @@ class LinkedInOAuthService implements OAuthProviderInterface, ProfileDiscoveryIn
 
     public function getAuthorizationUrl(OAuthTransaction $transaction): string
     {
-        $clientId = config('services.linkedin.client_id', env('LINKEDIN_CLIENT_ID', 'mock_linkedin_client_id'));
+        $clientId = config('services.linkedin.client_id', env('LINKEDIN_CLIENT_ID', ''));
         $redirectUri = route('oauth.callback', ['platform' => 'linkedin']);
         $scopes = $this->getConfiguredScopes();
 
@@ -68,8 +68,8 @@ class LinkedInOAuthService implements OAuthProviderInterface, ProfileDiscoveryIn
 
     public function handleCallback(string $code, OAuthTransaction $transaction): OAuthTokenDTO
     {
-        $clientId = config('services.linkedin.client_id', env('LINKEDIN_CLIENT_ID', 'mock_linkedin_client_id'));
-        $clientSecret = config('services.linkedin.client_secret', env('LINKEDIN_CLIENT_SECRET', 'mock_linkedin_secret'));
+        $clientId = config('services.linkedin.client_id', env('LINKEDIN_CLIENT_ID', ''));
+        $clientSecret = config('services.linkedin.client_secret', env('LINKEDIN_CLIENT_SECRET', ''));
         $redirectUri = $transaction->redirect_url ?? route('oauth.callback', ['platform' => 'linkedin']);
 
         // Offline / testing mock response
@@ -121,8 +121,8 @@ class LinkedInOAuthService implements OAuthProviderInterface, ProfileDiscoveryIn
 
     public function refreshToken(string $refreshToken): OAuthTokenDTO
     {
-        $clientId = config('services.linkedin.client_id', env('LINKEDIN_CLIENT_ID', 'mock_linkedin_client_id'));
-        $clientSecret = config('services.linkedin.client_secret', env('LINKEDIN_CLIENT_SECRET', 'mock_linkedin_secret'));
+        $clientId = config('services.linkedin.client_id', env('LINKEDIN_CLIENT_ID', ''));
+        $clientSecret = config('services.linkedin.client_secret', env('LINKEDIN_CLIENT_SECRET', ''));
 
         if (app()->environment('testing') && !config('services.linkedin.live_oauth', false)) {
             return new OAuthTokenDTO(

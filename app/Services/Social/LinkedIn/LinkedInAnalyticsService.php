@@ -84,13 +84,15 @@ class LinkedInAnalyticsService implements AnalyticsProviderInterface, Historical
                     'period' => 'day',
                     'raw_payload' => $stats,
                 ];
-                $records[] = [
-                    'metric_name' => 'reach',
-                    'metric_value' => (float) ($stats['uniqueImpressionsCount'] ?? round($impressions * 0.8)),
-                    'metric_date' => $today,
-                    'period' => 'day',
-                    'raw_payload' => $stats,
-                ];
+                if (isset($stats['uniqueImpressionsCount'])) {
+                    $records[] = [
+                        'metric_name' => 'reach',
+                        'metric_value' => (float) $stats['uniqueImpressionsCount'],
+                        'metric_date' => $today,
+                        'period' => 'day',
+                        'raw_payload' => $stats,
+                    ];
+                }
                 $records[] = [
                     'metric_name' => 'engagement',
                     'metric_value' => $likes + $comments + $shares + $clicks,

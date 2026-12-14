@@ -8,13 +8,13 @@ use Exception;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class AIAssistantService
 {
     protected ?string $apiKey = null;
     protected string $model = 'openai/gpt-oss-120b';
     protected string $endpoint = 'https://api.groq.com/openai/v1/chat/completions';
-    protected bool $usedFallback = false;
     protected ?string $lastError = null;
     protected bool $forceLiveInTesting = false;
 
@@ -34,9 +34,9 @@ class AIAssistantService
         }
     }
 
-    public function usedFallback(): bool
+    public function hasConfiguredProvider(): bool
     {
-        return $this->usedFallback;
+        return !empty($this->resolveConfiguredProviders());
     }
 
     public function getLastError(): ?string
@@ -68,17 +68,7 @@ class AIAssistantService
         }
         $prompt .= "Include appropriate emojis and 3-5 relevant hashtags at the bottom.";
 
-        $response = $this->callAiOrFallback($prompt, function () use ($topic, $tone, $cta) {
-            $emojis = match ($tone) {
-                'humorous' => '😂🔥✨',
-                'urgent' => '⚡🚨⏳',
-                'educational' => '💡📚🎯',
-                'professional' => '📊🤝💼',
-                default => '🚀✨🎉',
-            };
-            $ctaLine = $cta ? "\n\n👉 {$cta}" : "\n\nDrop a comment below and let us know your thoughts! 👇";
-            return "{$emojis} {$topic}!\n\nWhether you're gearing up for the week or looking to take things to the next level, staying ahead makes all the difference.{$ctaLine}\n\n#socialmedia #growth #innovation";
-        });
+        $response = $this->callAiOrFail($prompt);
 
         $this->trackUsage($workspace, 'ai_requests_count', 1);
         $this->trackUsage($workspace, 'ai_tokens_used', Str::wordCount($response) * 2);
@@ -99,15 +89,7 @@ class AIAssistantService
             default => "Rewrite and optimize the following social media caption:\n\n{$content}",
         };
 
-        $response = $this->callAiOrFallback($prompt, function () use ($content, $mode) {
-            if ($mode === 'shorter') {
-                return Str::limit($content, 80) . " 🚀";
-            }
-            if ($mode === 'bullet_points') {
-                return "Key Takeaways:\n• Fast results\n• High engagement\n• Built for growth\n\n" . $content;
-            }
-            return "✨ " . trim($content) . " ✨";
-        });
+        $response = $this->callAiOrFail($prompt);
 
         $this->trackUsage($workspace, 'ai_requests_count', 1);
         $this->trackUsage($workspace, 'ai_tokens_used', Str::wordCount($response) * 2);
@@ -126,24 +108,16 @@ class AIAssistantService
     ): array {
         $prompt = "Generate {$count} high-performing, targeted hashtags for this post on {$platform}:\n\n{$content}\n\nReturn only space-separated hashtags.";
 
-        $result = $this->callAiOrFallback($prompt, function () use ($content, $count) {
-            $words = array_filter(explode(' ', preg_replace('/[^a-zA-Z0-9 ]/', '', strtolower($content))));
-            $hashtags = [];
-            foreach (array_slice($words, 0, $count) as $w) {
-                if (strlen($w) > 3) {
-                    $hashtags[] = '#' . $w;
-                }
-            }
-            if (empty($hashtags)) {
-                $hashtags = ['#trending', '#social', '#business', '#marketing'];
-            }
-            return implode(' ', $hashtags);
-        });
+        $result = $this->callAiOrFail($prompt);
 
         $this->trackUsage($workspace, 'ai_requests_count', 1);
 
         preg_match_all('/#\w+/', $result, $matches);
-        return !empty($matches[0]) ? $matches[0] : ['#marketing', '#growth', '#social'];
+        if (empty($matches[0])) {
+            throw new RuntimeException('Live AI response did not include any valid hashtags.');
+        }
+
+        return $matches[0];
     }
 
     /**
@@ -168,22 +142,24 @@ class AIAssistantService
     }
 
     /**
-     * Dispatch HTTP request to configured AI providers (Groq -> OpenAI -> Gemini) or execute fallback.
+     * Dispatch live HTTP request across configured AI providers (Groq -> OpenAI -> Gemini) with zero static fallback.
      */
-    protected function callAiOrFallback(string $prompt, callable $fallback): string
+    public function generateRawPrompt(string $prompt): string
     {
-        $this->usedFallback = false;
-        $this->lastError = null;
+        return $this->callAiOrFail($prompt);
+    }
 
-        if (app()->environment('testing') && !$this->forceLiveInTesting) {
-            return $fallback();
-        }
+    /**
+     * Dispatch live HTTP request across configured AI providers (Groq -> OpenAI -> Gemini).
+     */
+    protected function callAiOrFail(string $prompt): string
+    {
+        $this->lastError = null;
 
         $providers = $this->resolveConfiguredProviders();
         if (empty($providers)) {
-            $this->usedFallback = true;
             $this->lastError = 'No AI API key is configured (GROQ_API_KEY, OPENAI_API_KEY, or GEMINI_API_KEY).';
-            return $fallback();
+            throw new RuntimeException($this->lastError);
         }
 
         foreach ($providers as $provider) {
@@ -201,8 +177,8 @@ class AIAssistantService
             }
         }
 
-        $this->usedFallback = true;
-        return $fallback();
+        $this->lastError ??= 'All configured AI providers returned empty responses.';
+        throw new RuntimeException($this->lastError);
     }
 
     /**

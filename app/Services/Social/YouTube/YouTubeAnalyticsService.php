@@ -92,14 +92,12 @@ class YouTubeAnalyticsService implements AnalyticsProviderInterface, HistoricalC
                         $dayShares = (float) ($row[4] ?? 0);
 
                         $records[] = ['metric_name' => 'impressions', 'metric_value' => $dayViews, 'metric_date' => $day, 'period' => 'day', 'raw_payload' => $row];
-                        $records[] = ['metric_name' => 'reach', 'metric_value' => (float) round($dayViews * 0.9), 'metric_date' => $day, 'period' => 'day', 'raw_payload' => $row];
                         $records[] = ['metric_name' => 'likes', 'metric_value' => $dayLikes, 'metric_date' => $day, 'period' => 'day', 'raw_payload' => $row];
                         $records[] = ['metric_name' => 'engagement', 'metric_value' => $dayLikes + $dayComments + $dayShares, 'metric_date' => $day, 'period' => 'day', 'raw_payload' => $row];
                     }
                 } else {
-                    // Fallback to channel-level snapshot totals when yt-analytics.readonly isn't granted
+                    // Record channel-level snapshot totals when yt-analytics.readonly isn't granted
                     $records[] = ['metric_name' => 'impressions', 'metric_value' => $viewCount, 'metric_date' => $today, 'period' => 'day', 'raw_payload' => $stats];
-                    $records[] = ['metric_name' => 'reach', 'metric_value' => (float) round($viewCount * 0.9), 'metric_date' => $today, 'period' => 'day', 'raw_payload' => $stats];
                     $records[] = ['metric_name' => 'engagement', 'metric_value' => $commentCount, 'metric_date' => $today, 'period' => 'day', 'raw_payload' => $stats];
                 }
             } else {
@@ -152,7 +150,6 @@ class YouTubeAnalyticsService implements AnalyticsProviderInterface, HistoricalC
                 $comments = (int) ($stats['commentCount'] ?? 0);
 
                 $metrics['impressions'] = $views;
-                $metrics['reach'] = (int) round($views * 0.9);
                 $metrics['likes'] = $likes;
                 $metrics['comments'] = $comments;
             }
@@ -238,7 +235,7 @@ class YouTubeAnalyticsService implements AnalyticsProviderInterface, HistoricalC
                 'thumbnail_url' => $snippet['thumbnails']['medium']['url'] ?? $snippet['thumbnails']['default']['url'] ?? null,
                 'metrics' => [
                     'impressions' => $views,
-                    'reach' => (int) round($views * 0.9),
+                    'reach' => 0,
                     'likes' => $likes,
                     'comments' => $comments,
                     'shares' => 0,

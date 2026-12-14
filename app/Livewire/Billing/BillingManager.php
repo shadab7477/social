@@ -21,7 +21,13 @@ class BillingManager extends Component
     {
         $workspace = app('current_workspace');
         $settings = $workspace?->settings ?? [];
-        $this->selectedPlan = $settings['billing_plan'] ?? 'agency_pro';
+        $mappedPlan = match ($settings['plan_type'] ?? null) {
+            'professional', 'agency' => 'agency_pro',
+            'enterprise' => 'enterprise',
+            'starter' => 'starter',
+            default => null,
+        };
+        $this->selectedPlan = $settings['billing_plan'] ?? $mappedPlan ?? 'starter';
         $this->billingCycle = $settings['billing_cycle'] ?? 'monthly';
     }
 
@@ -32,8 +38,16 @@ class BillingManager extends Component
             return;
         }
 
+        $planQuotas = [
+            'starter' => ['plan_type' => 'starter', 'max_profiles' => 10],
+            'agency_pro' => ['plan_type' => 'agency', 'max_profiles' => 50],
+            'enterprise' => ['plan_type' => 'enterprise', 'max_profiles' => 250],
+        ];
+
         $settings = $workspace->settings ?? [];
         $settings['billing_plan'] = $plan;
+        $settings['plan_type'] = $planQuotas[$plan]['plan_type'] ?? $plan;
+        $settings['max_profiles'] = $planQuotas[$plan]['max_profiles'] ?? ($workspace->max_profiles ?: 10);
         $settings['billing_updated_at'] = now()->toIso8601String();
         $workspace->update(['settings' => $settings]);
 
@@ -98,7 +112,10 @@ class BillingManager extends Component
             ],
         ];
 
-        $activePlan = $plans[$this->selectedPlan] ?? $plans['agency_pro'];
+        $activePlan = $plans[$this->selectedPlan] ?? $plans['starter'];
+        if ($workspace && isset($workspace->settings['max_profiles'])) {
+            $activePlan['profiles'] = (int) $workspace->settings['max_profiles'];
+        }
 
         return view('livewire.billing.billing-manager', [
             'workspace' => $workspace,

@@ -516,29 +516,31 @@ class PostComposer extends Component
     {
         $workspace = auth()->user()->activeWorkspace() ?? app('current_workspace');
         $this->aiWarning = null;
+        $this->aiGeneratedResult = '';
 
-        if ($this->aiAction === 'caption') {
-            $this->aiGeneratedResult = $aiService->generateCaption(
-                $workspace,
-                $this->aiPromptTopic ?: 'Exciting business news and special announcement',
-                $this->aiTone
-            );
-        } elseif ($this->aiAction === 'rewrite') {
-            $this->aiGeneratedResult = $aiService->rewriteContent(
-                $workspace,
-                $this->aiPromptTopic ?: $this->baseCaption,
-                $this->aiTone === 'urgent' ? 'punchier' : 'shorter'
-            );
-        } elseif ($this->aiAction === 'hashtags') {
-            $tags = $aiService->generateHashtags(
-                $workspace,
-                $this->aiPromptTopic ?: $this->baseCaption
-            );
-            $this->aiGeneratedResult = implode(' ', $tags);
-        }
-
-        if ($aiService->usedFallback() && $aiService->getLastError()) {
-            $this->aiWarning = 'Live AI unavailable (' . $aiService->getLastError() . '). Showing offline template — update GROQ_API_KEY, GEMINI_API_KEY, or OPENAI_API_KEY in .env.';
+        try {
+            if ($this->aiAction === 'caption') {
+                $this->aiGeneratedResult = $aiService->generateCaption(
+                    $workspace,
+                    $this->aiPromptTopic ?: 'Business update and announcement',
+                    $this->aiTone
+                );
+            } elseif ($this->aiAction === 'rewrite') {
+                $this->aiGeneratedResult = $aiService->rewriteContent(
+                    $workspace,
+                    $this->aiPromptTopic ?: $this->baseCaption,
+                    $this->aiTone === 'urgent' ? 'punchier' : 'shorter'
+                );
+            } elseif ($this->aiAction === 'hashtags') {
+                $tags = $aiService->generateHashtags(
+                    $workspace,
+                    $this->aiPromptTopic ?: $this->baseCaption
+                );
+                $this->aiGeneratedResult = implode(' ', $tags);
+            }
+        } catch (\Throwable $e) {
+            $this->aiGeneratedResult = '';
+            $this->aiWarning = 'Live AI unavailable (' . $e->getMessage() . '). Check GROQ_API_KEY, GEMINI_API_KEY, or OPENAI_API_KEY in .env.';
         }
     }
 

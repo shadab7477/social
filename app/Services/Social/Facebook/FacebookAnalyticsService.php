@@ -87,16 +87,6 @@ class FacebookAnalyticsService implements AnalyticsProviderInterface, Historical
                             'period' => 'day',
                             'raw_payload' => $val,
                         ];
-
-                        if ($metricName === 'impressions') {
-                            $records[] = [
-                                'metric_name' => 'reach',
-                                'metric_value' => (float) round(($val['value'] ?? 0) * 0.85),
-                                'metric_date' => $date,
-                                'period' => 'day',
-                                'raw_payload' => $val,
-                            ];
-                        }
                     }
                 }
             }
@@ -140,8 +130,6 @@ class FacebookAnalyticsService implements AnalyticsProviderInterface, Historical
                 $postData = $response->json();
                 $metrics['likes'] = (int) ($postData['likes']['summary']['total_count'] ?? 0);
                 $metrics['comments'] = (int) ($postData['comments']['summary']['total_count'] ?? 0);
-                $metrics['impressions'] = max(($metrics['likes'] + $metrics['comments']) * 12, 1);
-                $metrics['reach'] = max(($metrics['likes'] + $metrics['comments']) * 9, 1);
             }
 
             return $metrics;
@@ -189,8 +177,8 @@ class FacebookAnalyticsService implements AnalyticsProviderInterface, Historical
                 'external_post_url' => $item['permalink_url'] ?? null,
                 'thumbnail_url' => $item['full_picture'] ?? null,
                 'metrics' => [
-                    'impressions' => max(($likes + $comments + $shares) * 12, 1),
-                    'reach' => max(($likes + $comments + $shares) * 9, 1),
+                    'impressions' => 0,
+                    'reach' => 0,
                     'likes' => $likes,
                     'comments' => $comments,
                     'shares' => $shares,

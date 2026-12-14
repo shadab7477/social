@@ -56,7 +56,7 @@ class SocialOAuthController extends Controller
             };
 
             return redirect()->route('social-accounts.index')
-                ->with('error', "{$platformEnum->label()} credentials are not configured yet ({$envVarName} is empty in your .env file). Please update your .env file with your developer credentials, or use the '⚡ Connect Demo / Sandbox Accounts' button to test with pre-configured demo profiles.");
+                ->with('error', "{$platformEnum->label()} credentials are not configured yet ({$envVarName} is empty in your .env file). Please configure your developer app credentials in .env to authorize live accounts.");
         }
 
         // Generate PKCE verifier and challenge if platform requires it

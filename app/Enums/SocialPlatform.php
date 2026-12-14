@@ -69,7 +69,7 @@ enum SocialPlatform: string
     }
 
     /**
-     * Active platforms exposed in UI grids, filters, and connect flows.
+     * Active platforms with live OAuth/publishing integrations exposed in UI grids and filters.
      *
      * @return array<int, self>
      */
@@ -77,7 +77,7 @@ enum SocialPlatform: string
     {
         return array_values(array_filter(
             self::cases(),
-            fn (self $platform): bool => !in_array($platform, [self::TIKTOK, self::BLUESKY], true)
+            fn (self $platform): bool => !in_array($platform, [self::TIKTOK, self::BLUESKY, self::X, self::THREADS], true)
         ));
     }
 }

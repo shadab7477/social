@@ -208,8 +208,8 @@ class InstagramAnalyticsService implements AnalyticsProviderInterface, Historica
                 'external_post_url' => $item['permalink'] ?? null,
                 'thumbnail_url' => $item['thumbnail_url'] ?? $item['media_url'] ?? null,
                 'metrics' => [
-                    'impressions' => max(($likes + $comments) * 10, 0),
-                    'reach' => max(($likes + $comments) * 8, 0),
+                    'impressions' => 0,
+                    'reach' => 0,
                     'likes' => $likes,
                     'comments' => $comments,
                     'shares' => 0,

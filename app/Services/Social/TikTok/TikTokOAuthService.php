@@ -44,7 +44,7 @@ class TikTokOAuthService implements OAuthProviderInterface, ProfileDiscoveryInte
 
     public function getAuthorizationUrl(OAuthTransaction $transaction): string
     {
-        $clientKey = (string) config('services.tiktok.client_key', 'mock_tiktok_client_key');
+        $clientKey = (string) config('services.tiktok.client_key', '');
         $redirectUri = $transaction->redirect_url ?? route('oauth.callback', ['platform' => 'tiktok']);
         $codeVerifier = (string) ($transaction->code_verifier ?? '');
 
@@ -65,8 +65,8 @@ class TikTokOAuthService implements OAuthProviderInterface, ProfileDiscoveryInte
 
     public function handleCallback(string $code, OAuthTransaction $transaction): OAuthTokenDTO
     {
-        $clientKey = (string) config('services.tiktok.client_key', 'mock_tiktok_client_key');
-        $clientSecret = (string) config('services.tiktok.client_secret', 'mock_tiktok_secret');
+        $clientKey = (string) config('services.tiktok.client_key', '');
+        $clientSecret = (string) config('services.tiktok.client_secret', '');
         $redirectUri = $transaction->redirect_url ?? route('oauth.callback', ['platform' => 'tiktok']);
 
         if (app()->environment('testing') && !config('services.tiktok.live_oauth', false)) {
@@ -126,8 +126,8 @@ class TikTokOAuthService implements OAuthProviderInterface, ProfileDiscoveryInte
 
     public function refreshToken(string $refreshToken): OAuthTokenDTO
     {
-        $clientKey = (string) config('services.tiktok.client_key', 'mock_tiktok_client_key');
-        $clientSecret = (string) config('services.tiktok.client_secret', 'mock_tiktok_secret');
+        $clientKey = (string) config('services.tiktok.client_key', '');
+        $clientSecret = (string) config('services.tiktok.client_secret', '');
 
         if (app()->environment('testing') && !config('services.tiktok.live_oauth', false)) {
             return new OAuthTokenDTO(

@@ -54,6 +54,19 @@ class AIAssistantTest extends TestCase
 
     public function test_can_generate_social_caption_and_tracks_usage(): void
     {
+        config()->set('services.groq.api_key', 'gsk_test_live');
+        config()->set('services.groq.model', 'openai/gpt-oss-120b');
+
+        Http::fake([
+            'https://api.groq.com/*' => Http::response([
+                'choices' => [[
+                    'message' => [
+                        'content' => 'Cyber Monday Tech Mega Sale starts now! Click the bio link to shop now! #tech #sale',
+                    ],
+                ]],
+            ], 200),
+        ]);
+
         $caption = $this->aiService->generateCaption(
             $this->workspace,
             'Cyber Monday Tech Mega Sale',
@@ -84,20 +97,34 @@ class AIAssistantTest extends TestCase
 
     public function test_can_rewrite_content(): void
     {
+        config()->set('services.groq.api_key', 'gsk_test_live');
+        Http::fake([
+            'https://api.groq.com/*' => Http::response([
+                'choices' => [['message' => ['content' => 'Run faster with our new marathon shoes.']]],
+            ], 200),
+        ]);
+
         $original = "Our company is really proud to present our newest product line of athletic shoes that will improve your marathon performance.";
         $shorter = $this->aiService->rewriteContent($this->workspace, $original, 'shorter');
 
-        $this->assertNotEmpty($shorter);
-        $this->assertTrue(strlen($shorter) < strlen($original) + 10);
+        $this->assertEquals('Run faster with our new marathon shoes.', $shorter);
+        $this->assertTrue(strlen($shorter) < strlen($original));
     }
 
     public function test_can_generate_hashtags(): void
     {
+        config()->set('services.groq.api_key', 'gsk_test_live');
+        Http::fake([
+            'https://api.groq.com/*' => Http::response([
+                'choices' => [['message' => ['content' => '#veganpizza #artisanfood #organic #freshbasil #foodie']]],
+            ], 200),
+        ]);
+
         $content = "Delicious vegan artisan pizza with organic tomato sauce and fresh basil.";
         $hashtags = $this->aiService->generateHashtags($this->workspace, $content, 5, 'instagram');
 
         $this->assertIsArray($hashtags);
-        $this->assertNotEmpty($hashtags);
+        $this->assertCount(5, $hashtags);
         foreach ($hashtags as $tag) {
             $this->assertStringStartsWith('#', $tag);
         }
@@ -134,6 +161,13 @@ class AIAssistantTest extends TestCase
             'is_active' => true,
         ]);
 
+        config()->set('services.groq.api_key', 'gsk_test_live');
+        Http::fake([
+            'https://api.groq.com/*' => Http::response([
+                'choices' => [['message' => ['content' => 'Grand Opening of our new Bistro Location! Join us tonight. #bistro']]],
+            ], 200),
+        ]);
+
         Livewire::test(PostComposer::class)
             ->assertOk()
             ->assertSee('AI Assistant')
@@ -143,12 +177,12 @@ class AIAssistantTest extends TestCase
             ->set('aiPromptTopic', 'Grand Opening of our new Bistro Location')
             ->set('aiTone', 'enthusiastic')
             ->call('generateAiContent')
-            ->assertNotSet('aiGeneratedResult', '')
+            ->assertSet('aiGeneratedResult', 'Grand Opening of our new Bistro Location! Join us tonight. #bistro')
             ->call('applyAiResult')
             ->assertSet('showAiModal', false);
     }
 
-    public function test_live_ai_falls_back_from_invalid_groq_to_gemini_and_reports_errors(): void
+    public function test_live_ai_fails_over_between_providers_and_throws_without_offline_fallback(): void
     {
         config()->set('services.groq.api_key', 'gsk_invalid');
         config()->set('services.groq.model', 'llama-3.3-70b-versatile');
@@ -164,20 +198,33 @@ class AIAssistantTest extends TestCase
             ], 200),
         ]);
 
-        $service = (new AIAssistantService())->forceLiveInTesting(true);
+        $service = new AIAssistantService();
         $caption = $service->generateCaption($this->workspace, 'Morning Coffee', 'engaging');
 
-        $this->assertFalse($service->usedFallback());
         $this->assertEquals('Fresh brewed perfection starts here! #coffee', $caption);
 
-        // Now test when all configured providers fail with 401
+        // When all configured providers fail, throw RuntimeException with no fake offline template
         config()->set('services.gemini.api_key', '');
-        $failingService = (new AIAssistantService())->forceLiveInTesting(true);
-        $fallbackCaption = $failingService->generateCaption($this->workspace, 'Morning Coffee', 'engaging');
+        $failingService = new AIAssistantService();
 
-        $this->assertTrue($failingService->usedFallback());
-        $this->assertStringContainsString('Invalid API Key', (string) $failingService->getLastError());
-        $this->assertStringContainsString('Morning Coffee', $fallbackCaption);
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Invalid API Key');
+        $failingService->generateCaption($this->workspace, 'Morning Coffee', 'engaging');
+    }
+
+    public function test_composer_surfaces_live_ai_error_without_template_fallback(): void
+    {
+        config()->set('services.groq.api_key', '');
+        config()->set('services.openai.api_key', '');
+        config()->set('services.gemini.api_key', '');
+
+        Livewire::test(PostComposer::class)
+            ->call('openAiModal', 'base')
+            ->set('aiAction', 'caption')
+            ->set('aiPromptTopic', 'No Key Test')
+            ->call('generateAiContent')
+            ->assertSet('aiGeneratedResult', '')
+            ->assertSee('Live AI unavailable');
     }
 }
 

@@ -189,19 +189,6 @@ class UnifiedInbox extends Component
         }
     }
 
-    /**
-     * Generate a realistic test conversation so user can immediately test replying.
-     */
-    public function generateTestInteraction(?SocialInboxService $inboxService = null): void
-    {
-        $inboxService = $inboxService ?? app(SocialInboxService::class);
-        $workspace = app('current_workspace');
-        $conv = $inboxService->generateSampleConversation($workspace);
-        $this->selectedConversationId = $conv->id;
-        $this->feedbackMessage = "Test interaction generated from {$conv->sender_name}! You can now type a reply below.";
-        $this->feedbackType = 'success';
-    }
-
     public function render()
     {
         $query = Conversation::query()

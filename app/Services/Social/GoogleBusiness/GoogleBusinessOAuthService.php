@@ -24,7 +24,7 @@ class GoogleBusinessOAuthService implements OAuthProviderInterface, ProfileDisco
 
     public function getAuthorizationUrl(OAuthTransaction $transaction): string
     {
-        $clientId = config('services.google.client_id', env('GOOGLE_CLIENT_ID', 'mock_google_client_id'));
+        $clientId = config('services.google.client_id', env('GOOGLE_CLIENT_ID', ''));
         $redirectUri = $transaction->redirect_url ?? route('oauth.callback', ['platform' => 'google_business']);
 
         $scopes = [
@@ -49,8 +49,8 @@ class GoogleBusinessOAuthService implements OAuthProviderInterface, ProfileDisco
 
     public function handleCallback(string $code, OAuthTransaction $transaction): OAuthTokenDTO
     {
-        $clientId = config('services.google.client_id', env('GOOGLE_CLIENT_ID', 'mock_google_client_id'));
-        $clientSecret = config('services.google.client_secret', env('GOOGLE_CLIENT_SECRET', 'mock_google_secret'));
+        $clientId = config('services.google.client_id', env('GOOGLE_CLIENT_ID', ''));
+        $clientSecret = config('services.google.client_secret', env('GOOGLE_CLIENT_SECRET', ''));
         $redirectUri = $transaction->redirect_url ?? route('oauth.callback', ['platform' => 'google_business']);
 
         // Mock token for testing
@@ -109,8 +109,8 @@ class GoogleBusinessOAuthService implements OAuthProviderInterface, ProfileDisco
 
     public function refreshToken(string $refreshToken): OAuthTokenDTO
     {
-        $clientId = config('services.google.client_id', env('GOOGLE_CLIENT_ID', 'mock_google_client_id'));
-        $clientSecret = config('services.google.client_secret', env('GOOGLE_CLIENT_SECRET', 'mock_google_secret'));
+        $clientId = config('services.google.client_id', env('GOOGLE_CLIENT_ID', ''));
+        $clientSecret = config('services.google.client_secret', env('GOOGLE_CLIENT_SECRET', ''));
 
         if (app()->environment('testing') && !config('services.google_business.live_oauth', false)) {
             return new OAuthTokenDTO(

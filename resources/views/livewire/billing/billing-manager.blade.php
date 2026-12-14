@@ -134,7 +134,7 @@ function renderBillingChart() {
         data: {
             labels: ['Profiles', 'Team Members', 'Monthly Posts', 'AI Requests'],
             datasets: [{
-                data: [{{ $usage['profiles'] }}, {{ $usage['members'] }}, {{ $usage['posts'] }}, {{ max(1, $usage['ai_requests']) }}],
+                data: [{{ $usage['profiles'] }}, {{ $usage['members'] }}, {{ $usage['posts'] }}, {{ $usage['ai_requests'] }}],
                 backgroundColor: ['#3b82f6', '#10b981', '#0f172a', '#f59e0b'],
                 borderWidth: 0
             }]

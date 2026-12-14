@@ -93,7 +93,7 @@ class PinterestAnalyticsService implements AnalyticsProviderInterface, Historica
                     ];
                     $records[] = [
                         'metric_name' => 'reach',
-                        'metric_value' => (float) ($metricsMap['OUTBOUND_CLICK'] ?? $pinClicks ?: round($impressions * 0.75)),
+                        'metric_value' => (float) ($metricsMap['OUTBOUND_CLICK'] ?? $pinClicks),
                         'metric_date' => $date,
                         'period' => 'day',
                         'raw_payload' => $dayRow,

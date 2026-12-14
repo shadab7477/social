@@ -157,11 +157,28 @@ class AnalyticsDashboard extends Component
 
         $topCaption = $topPost ? \Illuminate\Support\Str::limit($topPost->getEffectiveCaption() ?: 'Recent post', 70) : 'None yet';
 
-        $this->aiAnalysisText = "Performance Summary for {$profileName} ({$platform}):\n\n"
+        $statsSummary = "Performance Summary for {$profileName} ({$platform}):\n\n"
             . "• Impressions / Views: " . number_format($views) . " | Reach: " . number_format($reach) . "\n"
             . "• Total Engagement: " . number_format($eng) . " ({$rate}% rate)\n"
-            . "• Latest Highlighted Post: \"{$topCaption}\"\n"
-            . "• Next Action: " . ($views === 0 ? "Click 'Sync Old & Live Data' to pull your existing posts and latest API metrics." : "Keep publishing consistently 3-4x/week during peak engagement hours and export a client PDF report from Share/Export.");
+            . "• Latest Highlighted Post: \"{$topCaption}\"";
+
+        $aiService = app(\App\Services\AI\AIAssistantService::class);
+        if (!$aiService->hasConfiguredProvider()) {
+            $this->aiAnalysisText = $statsSummary;
+            return;
+        }
+
+        try {
+            $prompt = "Analyze these live social analytics metrics and provide 2 brief data-backed recommendations:\n"
+                . "Account: {$profileName} ({$platform})\n"
+                . "Date Window: {$startDate->toDateString()} to {$endDate->toDateString()}\n"
+                . "Impressions/Views: {$views}, Reach: {$reach}, Engagement: {$eng}, Engagement Rate: {$rate}%\n"
+                . "Latest Post: {$topCaption}";
+
+            $this->aiAnalysisText = $statsSummary . "\n\n" . $aiService->generateRawPrompt($prompt);
+        } catch (\Throwable $e) {
+            $this->aiAnalysisText = $statsSummary . "\n\nLive AI Insights unavailable: " . $e->getMessage();
+        }
     }
 
     /**

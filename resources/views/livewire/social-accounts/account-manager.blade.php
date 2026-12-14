@@ -222,8 +222,6 @@
                             @case('youtube') Upload standard videos &amp; Shorts with custom thumbnails. @break
                             @case('pinterest') Pin images, videos &amp; destination links straight to boards. @break
                             @case('google_business') Publish local posts, offers &amp; CTAs on Google Search &amp; Maps. @break
-                            @case('x') Direct tweet publishing &amp; media uploads (coming soon). @break
-                            @case('threads') Threads container publishing (coming soon). @break
                         @endswitch
                     </p>
 
@@ -278,9 +276,9 @@
                                 </button>
                             @endif
                         @else
-                            <button type="button" class="btn btn-light border btn-sm rounded-pill w-100 text-muted" disabled>
-                                <i class="bi bi-clock me-1" aria-hidden="true"></i> Coming Soon
-                            </button>
+                            <a href="{{ route('settings.index') }}" wire:navigate class="btn btn-light border btn-sm rounded-pill w-100 text-dark">
+                                <i class="bi bi-gear me-1" aria-hidden="true"></i> Configure OAuth
+                            </a>
                         @endif
                     </div>
                 </div>

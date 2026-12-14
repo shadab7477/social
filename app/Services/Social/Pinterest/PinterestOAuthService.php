@@ -33,7 +33,7 @@ class PinterestOAuthService implements OAuthProviderInterface, ProfileDiscoveryI
 
     public function getAuthorizationUrl(OAuthTransaction $transaction): string
     {
-        $clientId = config('services.pinterest.client_id', env('PINTEREST_CLIENT_ID', 'mock_pinterest_client_id'));
+        $clientId = config('services.pinterest.client_id', env('PINTEREST_CLIENT_ID', ''));
         $redirectUri = $transaction->redirect_url ?? route('oauth.callback', ['platform' => 'pinterest']);
 
         $scopes = [
@@ -57,8 +57,8 @@ class PinterestOAuthService implements OAuthProviderInterface, ProfileDiscoveryI
 
     public function handleCallback(string $code, OAuthTransaction $transaction): OAuthTokenDTO
     {
-        $clientId = config('services.pinterest.client_id', env('PINTEREST_CLIENT_ID', 'mock_pinterest_client_id'));
-        $clientSecret = config('services.pinterest.client_secret', env('PINTEREST_CLIENT_SECRET', 'mock_pinterest_secret'));
+        $clientId = config('services.pinterest.client_id', env('PINTEREST_CLIENT_ID', ''));
+        $clientSecret = config('services.pinterest.client_secret', env('PINTEREST_CLIENT_SECRET', ''));
         $redirectUri = $transaction->redirect_url ?? route('oauth.callback', ['platform' => 'pinterest']);
 
         if (app()->environment('testing') && !config('services.pinterest.live_oauth', false)) {
@@ -105,8 +105,8 @@ class PinterestOAuthService implements OAuthProviderInterface, ProfileDiscoveryI
 
     public function refreshToken(string $refreshToken): OAuthTokenDTO
     {
-        $clientId = config('services.pinterest.client_id', env('PINTEREST_CLIENT_ID', 'mock_pinterest_client_id'));
-        $clientSecret = config('services.pinterest.client_secret', env('PINTEREST_CLIENT_SECRET', 'mock_pinterest_secret'));
+        $clientId = config('services.pinterest.client_id', env('PINTEREST_CLIENT_ID', ''));
+        $clientSecret = config('services.pinterest.client_secret', env('PINTEREST_CLIENT_SECRET', ''));
 
         if (app()->environment('testing') && !config('services.pinterest.live_oauth', false)) {
             return new OAuthTokenDTO(

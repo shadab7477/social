@@ -352,49 +352,5 @@ class SocialInboxService
 
         return $ingested;
     }
-
-    /**
-     * Generate a realistic sample conversation for testing the unified inbox.
-     */
-    public function generateSampleConversation(\App\Models\Workspace $workspace): Conversation
-    {
-        $profile = SocialProfile::where('workspace_id', $workspace->id)->first();
-        if (!$profile) {
-            $profile = SocialProfile::create([
-                'workspace_id' => $workspace->id,
-                'platform' => \App\Enums\SocialPlatform::FACEBOOK,
-                'profile_id' => 'demo_page_' . Str::random(8),
-                'name' => $workspace->name . ' Page',
-                'is_active' => true,
-                'publishing_enabled' => true,
-            ]);
-        }
-
-        $sampleNames = ['Rahul Sharma', 'Ananya Verma', 'Vikram Malhotra', 'Priya Patel', 'Alex Morgan'];
-        $sampleMessages = [
-            'Hello! What are your business operating hours for this weekend?',
-            'Loved your latest post! Can you share more details about your pricing plans?',
-            'Do you offer customer support on WhatsApp as well?',
-            'Great content! Looking forward to collaborating with your agency.',
-        ];
-
-        $randomName = $sampleNames[array_rand($sampleNames)];
-        $randomMsg = $sampleMessages[array_rand($sampleMessages)];
-        $uniqueId = 'demo_conv_' . Str::random(10);
-
-        $msg = $this->ingestInboundMessage(
-            profile: $profile,
-            extConvId: $uniqueId,
-            type: ConversationType::COMMENT_THREAD,
-            senderName: $randomName,
-            senderId: 'demo_user_' . rand(100, 999),
-            senderAvatar: null,
-            extMsgId: 'msg_' . Str::random(10),
-            body: $randomMsg,
-            sentAt: now()
-        );
-
-        return $msg->conversation;
-    }
 }
 
