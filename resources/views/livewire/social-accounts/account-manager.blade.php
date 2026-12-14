@@ -37,25 +37,28 @@
     @endif
 
     <!-- Active Connections & Profiles Section -->
-    <div class="card border shadow-sm mb-4">
+    <div class="card border shadow-sm mb-4 overflow-hidden">
         <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between">
-            <h2 class="h6 fw-bold mb-0 text-dark">
-                <i class="bi bi-check2-circle text-success me-2" aria-hidden="true"></i>Connected Profiles &amp; Pages ({{ $connections->pluck('profiles')->flatten()->count() }})
+            <h2 class="h6 fw-bold mb-0 text-dark d-flex align-items-center gap-2">
+                <span class="icon-chip chip-emerald" style="width: 28px; height: 28px; font-size: 0.85rem; background: #eef6df; color: #064e3b;">
+                    <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                </span>
+                <span>Connected Profiles &amp; Pages ({{ $connections->pluck('profiles')->flatten()->count() }})</span>
             </h2>
         </div>
         <div class="card-body p-0">
             @if ($connections->count() > 0)
                 <div class="table-wrapper table-responsive" tabindex="0" role="region" aria-label="Connected social profiles">
                     <table class="table table-hover align-middle mb-0 table-stack-mobile">
-                        <thead class="table-light small text-uppercase">
+                        <thead class="small text-uppercase">
                             <tr>
-                                <th scope="col" class="ps-3">Profile / Page</th>
+                                <th scope="col" class="ps-4">Profile / Page</th>
                                 <th scope="col">Platform</th>
                                 <th scope="col">Assigned Client</th>
                                 <th scope="col">Health</th>
                                 <th scope="col">Publishing</th>
                                 <th scope="col">Last Sync</th>
-                                <th scope="col" class="pe-3 text-end">Actions</th>
+                                <th scope="col" class="pe-4 text-end">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -65,12 +68,15 @@
                                         $profPlat = $profile->platform instanceof \App\Enums\SocialPlatform ? $profile->platform : \App\Enums\SocialPlatform::tryFrom($profile->platform);
                                     @endphp
                                     <tr>
-                                        <td class="ps-3 td-primary-stack" data-label="Profile / Page">
+                                        <td class="ps-4 td-primary-stack" data-label="Profile / Page">
                                             <div class="d-flex align-items-center gap-2 min-w-0">
                                                 @if ($profile->avatar_url)
-                                                    <img src="{{ $profile->avatar_url }}" alt="{{ $profile->name }}" class="rounded-circle flex-shrink-0" style="width: 36px; height: 36px; object-fit: cover;">
+                                                    <img src="{{ $profile->avatar_url }}" alt="{{ $profile->name }}" class="rounded-circle flex-shrink-0 border" style="width: 36px; height: 36px; object-fit: cover;" onerror="this.classList.add('d-none'); if (this.nextElementSibling) { this.nextElementSibling.classList.remove('d-none'); this.nextElementSibling.classList.add('d-inline-flex'); }">
+                                                    <span class="platform-icon {{ $profPlat?->value ?? 'facebook' }} flex-shrink-0 d-none rounded-circle" style="width: 36px; height: 36px;">
+                                                        <i class="bi {{ $profPlat?->icon() ?? 'bi-share' }}"></i>
+                                                    </span>
                                                 @else
-                                                    <span class="platform-icon {{ $profPlat?->value ?? 'facebook' }} flex-shrink-0" style="width: 36px; height: 36px;">
+                                                    <span class="platform-icon {{ $profPlat?->value ?? 'facebook' }} flex-shrink-0 rounded-circle" style="width: 36px; height: 36px;">
                                                         <i class="bi {{ $profPlat?->icon() ?? 'bi-share' }}"></i>
                                                     </span>
                                                 @endif
@@ -101,8 +107,8 @@
                                         </td>
                                         <td data-label="Client">
                                             <select wire:change="assignProfileClient({{ $profile->id }}, $event.target.value)"
-                                                class="form-select form-select-sm bg-light border-0 py-1 px-2"
-                                                style="min-width: 135px; font-size: 0.76rem;"
+                                                class="form-select form-select-sm bg-white border rounded-pill py-1 px-3"
+                                                style="min-width: 145px; font-size: 0.76rem;"
                                                 aria-label="Assign client for {{ $profile->name }}">
                                                 <option value="">Workspace Default</option>
                                                 @foreach ($clients as $c)
@@ -118,7 +124,7 @@
                                             </span>
                                         </td>
                                         <td data-label="Publishing">
-                                            <button type="button" wire:click="toggleProfilePublishing({{ $profile->id }})" class="btn btn-sm {{ $profile->publishing_enabled ? 'btn-outline-success' : 'btn-outline-secondary' }} py-0 px-2" style="font-size: 0.75rem;">
+                                            <button type="button" wire:click="toggleProfilePublishing({{ $profile->id }})" class="btn btn-sm rounded-pill py-1 px-3 fw-semibold border" style="font-size: 0.74rem; {{ $profile->publishing_enabled ? 'background: #eef6d6; color: #064e3b; border-color: #dcebc2 !important;' : 'background: #f8fafc; color: #64748b;' }}">
                                                 <i class="bi {{ $profile->publishing_enabled ? 'bi-check2' : 'bi-pause' }} me-1"></i>
                                                 {{ $profile->publishing_enabled ? 'Enabled' : 'Paused' }}
                                             </button>
@@ -126,7 +132,7 @@
                                         <td class="small text-muted" data-label="Last Sync">
                                             {{ $conn->last_sync_at ? $conn->last_sync_at->diffForHumans() : '—' }}
                                         </td>
-                                        <td class="pe-3 text-end" data-label="Actions">
+                                        <td class="pe-4 text-end" data-label="Actions">
                                             <div class="btn-group btn-group-sm">
                                                 @if (!$profile->isAssistedChannel())
                                                     <button type="button" wire:click="discoverForConnection({{ $conn->id }})" wire:loading.attr="disabled" class="btn btn-light border text-primary" title="Sync / Re-select Pages from this connection" aria-label="Sync Pages">
@@ -177,44 +183,40 @@
         </div>
     </div>
 
-    <!-- Available Platforms Grid -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-        <h2 class="h6 fw-bold text-dark mb-0">Connect a Platform</h2>
-        <span class="text-muted small">Use the share icon to send a direct client invite</span>
+    <!-- Available Platforms Grid (Balanced 3x2 Finora Bento) -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div>
+            <h2 class="h6 fw-bold text-dark mb-0">Connect a Platform</h2>
+            <span class="text-muted small">Authorize official OAuth channels or send a direct client invite link</span>
+        </div>
     </div>
-    <div class="row g-2 g-sm-3">
+    <div class="row g-3">
         @foreach ($allPlatforms as $platform)
             @php
                 $connectedCount = $platformCounts[$platform->value] ?? 0;
                 $isOAuthReady = in_array($platform->value, ['facebook', 'instagram', 'linkedin', 'youtube', 'google_business', 'pinterest'], true);
-                $topAccent = match($platform->value) {
-                    'facebook', 'linkedin', 'google_business' => '#2563eb',
-                    'instagram' => '#db2777',
-                    'youtube', 'pinterest' => '#dc2626',
-                    default => '#64748b',
-                };
             @endphp
-            <div class="col-xl-3 col-lg-4 col-md-6">
-                <div class="card-frosted platform-card-elevated h-100 p-3 d-flex flex-column" style="border-top-color: {{ $topAccent }};">
-                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                        <div class="d-flex align-items-center gap-2 min-w-0">
-                            <span class="platform-icon {{ $platform->cssClass() }} flex-shrink-0">
+            <div class="col-xl-4 col-md-6">
+                <div class="card-frosted platform-card-elevated h-100 p-3 p-sm-4 d-flex flex-column">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-3 min-w-0">
+                            <span class="platform-icon {{ $platform->value }} flex-shrink-0 rounded-3" style="width: 40px; height: 40px; font-size: 1.15rem;">
                                 <i class="bi {{ $platform->icon() }}" aria-hidden="true"></i>
                             </span>
                             <div class="min-w-0">
-                                <h3 class="small fw-bold mb-0 text-dark text-truncate">{{ $platform->label() }}</h3>
+                                <h3 class="small fw-bold mb-1 text-dark text-truncate" style="font-size: 0.92rem;">{{ $platform->label() }}</h3>
                                 @if ($connectedCount > 0)
-                                    <span class="badge bg-success-subtle text-success rounded-pill px-2 py-0 fw-semibold" style="font-size: 0.68rem;">
+                                    <span class="badge rounded-pill px-2 py-1 fw-semibold" style="font-size: 0.68rem; background: #dcfce7; color: #15803d;">
                                         <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>{{ $connectedCount }} Connected
                                     </span>
                                 @else
-                                    <span class="text-muted" style="font-size: 0.72rem;">Not connected</span>
+                                    <span class="text-muted" style="font-size: 0.74rem;">Not connected</span>
                                 @endif
                             </div>
                         </div>
                     </div>
 
-                    <p class="text-muted small mb-3 flex-grow-1" style="font-size: 0.78rem; line-height: 1.4;">
+                    <p class="text-muted small mb-3 flex-grow-1" style="font-size: 0.8rem; line-height: 1.5;">
                         @switch($platform->value)
                             @case('facebook') Publish posts, photos, videos &amp; Reels to Facebook Pages. @break
                             @case('instagram') Schedule single posts, carousels &amp; Reels to Business accounts. @break
@@ -233,7 +235,9 @@
                                 $platformWaText = 'Hi! Please click this secure link to connect your official ' . $platform->label() . ' account for ' . ($currWs?->name ?? 'our agency') . ': ' . $cardDirectUrl;
                             @endphp
                             <div class="d-flex align-items-center gap-2">
-                                <a href="{{ route('oauth.connect', ['platform' => $platform->value]) }}" class="btn {{ $connectedCount > 0 ? 'btn-outline-dark' : 'btn-dark' }} btn-sm rounded-pill flex-grow-1 d-flex align-items-center justify-content-center gap-2 fw-semibold">
+                                <a href="{{ route('oauth.connect', ['platform' => $platform->value]) }}"
+                                   class="btn btn-sm rounded-pill flex-grow-1 d-flex align-items-center justify-content-center gap-2 fw-bold py-2 {{ $connectedCount > 0 ? 'btn-light border bg-white text-dark' : '' }}"
+                                   @if($connectedCount === 0) style="background: #d9f94b; color: #0f172a; border: 1px solid #c5e834;" @endif>
                                     <i class="bi bi-plus-lg" aria-hidden="true"></i>
                                     <span>{{ $connectedCount > 0 ? 'Add Another' : 'Connect ' . $platform->label() }}</span>
                                 </a>
@@ -271,8 +275,8 @@
                                 </div>
                             </div>
                             @if ($platform->value === 'facebook')
-                                <button type="button" wire:click="openAssistedModal('group')" class="btn btn-link btn-sm text-decoration-none p-0 mt-2 small fw-semibold text-primary d-inline-flex align-items-center gap-1" style="font-size: 0.74rem;">
-                                    <i class="bi bi-people-fill"></i> + Connect FB Group or Personal Profile
+                                <button type="button" wire:click="openAssistedModal('group')" class="btn btn-sm w-100 rounded-pill mt-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-1" style="font-size: 0.75rem; background: #f8faf9; border: 1px solid #e5ece8; color: #064e3b;">
+                                    <i class="bi bi-people-fill"></i> + Connect FB Group or Profile
                                 </button>
                             @endif
                         @else

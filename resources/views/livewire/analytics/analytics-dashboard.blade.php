@@ -329,7 +329,10 @@
                         <div class="d-flex align-items-center gap-2 text-truncate">
                             <div class="profile-avatar-box">
                                 @if($prof->avatar_url)
-                                    <img src="{{ $prof->avatar_url }}" class="profile-avatar-img" alt="">
+                                    <img src="{{ $prof->avatar_url }}" class="profile-avatar-img" alt="" onerror="this.classList.add('d-none'); if (this.nextElementSibling) this.nextElementSibling.classList.remove('d-none');">
+                                    <div class="profile-avatar-img d-none">
+                                        {{ strtoupper(substr($prof->name, 0, 1)) }}
+                                    </div>
                                 @else
                                     <div class="profile-avatar-img">
                                         {{ strtoupper(substr($prof->name, 0, 1)) }}
@@ -348,7 +351,7 @@
                         </div>
 
                         @if($isSelected)
-                            <div class="text-primary fs-5 ms-2">
+                            <div class="text-success fs-5 ms-2">
                                 <i class="bi bi-check-circle-fill"></i>
                             </div>
                         @endif
@@ -394,9 +397,12 @@
                 <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
                     <div class="profile-avatar-box" style="width: 42px; height: 42px;">
                         @if($selectedProfile && $selectedProfile->avatar_url)
-                            <img src="{{ $selectedProfile->avatar_url }}" class="profile-avatar-img" style="width: 42px; height: 42px; border-radius: 10px;" alt="">
+                            <img src="{{ $selectedProfile->avatar_url }}" class="profile-avatar-img" style="width: 42px; height: 42px; border-radius: 10px;" alt="" onerror="this.classList.add('d-none'); if (this.nextElementSibling) this.nextElementSibling.classList.remove('d-none');">
+                            <div class="profile-avatar-img d-none" style="width: 42px; height: 42px; border-radius: 10px; background: #eef6df; color: #064e3b; font-size: 1rem;">
+                                {{ strtoupper(substr($selectedProfile->name ?? 'A', 0, 1)) }}
+                            </div>
                         @else
-                            <div class="profile-avatar-img" style="width: 42px; height: 42px; border-radius: 10px; background: #eef2ff; color: #4338ca; font-size: 1rem;">
+                            <div class="profile-avatar-img" style="width: 42px; height: 42px; border-radius: 10px; background: #eef6df; color: #064e3b; font-size: 1rem;">
                                 {{ strtoupper(substr($selectedProfile->name ?? 'A', 0, 1)) }}
                             </div>
                         @endif

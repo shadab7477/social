@@ -418,18 +418,38 @@ p, li {
     color: #0f172a;
 }
 
-.kpi-accent-emerald { border-top: 3px solid #047857 !important; }
-.kpi-accent-amber   { border-top: 3px solid #f59e0b !important; }
-.kpi-accent-indigo  { border-top: 3px solid #064e3b !important; }
-.kpi-accent-sky     { border-top: 3px solid #0d9488 !important; }
-.kpi-accent-rose    { border-top: 3px solid #e11d48 !important; }
+.kpi-accent-emerald,
+.kpi-accent-amber,
+.kpi-accent-indigo,
+.kpi-accent-sky,
+.kpi-accent-rose {
+    border: 1px solid #e5ece8 !important;
+}
 
 .platform-card-elevated {
-    border-top-width: 3px !important;
+    border: 1px solid #e5ece8 !important;
+    border-radius: 16px;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     &:hover {
-        border-color: #dcebc6;
-        box-shadow: 0 6px 18px rgba(6, 78, 59, 0.08);
+        transform: translateY(-2px);
+        border-color: #dcebc6 !important;
+        box-shadow: 0 8px 22px rgba(6, 78, 59, 0.07);
     }
+}
+
+.table > :not(caption) > * > * {
+    border-bottom-color: #f1f5f9;
+}
+
+.card .table thead th,
+.card-frosted .table thead th {
+    background-color: #f8faf9;
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid #e5ece8;
+    padding-block: 0.8rem;
 }
 
 .auth-canvas {
@@ -747,27 +767,27 @@ p, li {
     }
 }
 
-// Platform Badges & Icons
+// Platform Badges & Icons (Authentic brand colors preserved over Bootstrap bg-* utilities)
 .platform-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 6px;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #fff;
+    color: #fff !important;
     font-size: 1rem;
 
-    &.facebook { background-color: #1877f2; }
-    &.instagram { background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); }
-    &.linkedin { background-color: #0a66c2; }
-    &.youtube { background-color: #ff0000; }
-    &.tiktok { background-color: #000000; }
-    &.pinterest { background-color: #e60023; }
-    &.x { background-color: #000000; }
-    &.threads { background-color: #000000; }
-    &.google_business { background-color: #4285f4; }
-    &.bluesky { background-color: #0285ff; }
+    &.facebook { background: #1877f2 !important; }
+    &.instagram { background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888) !important; }
+    &.linkedin { background: #0a66c2 !important; }
+    &.youtube { background: #ff0000 !important; }
+    &.tiktok { background: #000000 !important; }
+    &.pinterest { background: #e60023 !important; }
+    &.x { background: #000000 !important; }
+    &.threads { background: #000000 !important; }
+    &.google_business { background: #1a73e8 !important; }
+    &.bluesky { background: #0285ff !important; }
 }
 
 // Composer 3-Column Grid

@@ -238,10 +238,13 @@
                             <li class="list-group-item d-flex align-items-center justify-content-between p-3">
                                 <div class="d-flex align-items-center gap-3">
                                     @if ($prof->avatar_url)
-                                        <img src="{{ $prof->avatar_url }}" alt="{{ $prof->name }}" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
+                                        <img src="{{ $prof->avatar_url }}" alt="{{ $prof->name }}" class="rounded-circle border" style="width: 40px; height: 40px; object-fit: cover;" onerror="this.classList.add('d-none'); if (this.nextElementSibling) { this.nextElementSibling.classList.remove('d-none'); this.nextElementSibling.classList.add('d-flex'); }">
+                                        <div class="rounded-circle bg-light border d-none align-items-center justify-content-center text-dark" style="width: 40px; height: 40px;">
+                                            <i class="bi {{ $prof->platform->icon() }}"></i>
+                                        </div>
                                     @else
                                         <div class="rounded-circle bg-light border d-flex align-items-center justify-content-center text-dark" style="width: 40px; height: 40px;">
-                                            <i class="bi bi-share"></i>
+                                            <i class="bi {{ $prof->platform->icon() }}"></i>
                                         </div>
                                     @endif
                                     <div>
