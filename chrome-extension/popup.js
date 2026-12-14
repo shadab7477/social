@@ -39,3 +39,4 @@ document.addEventListener('DOMContentLoaded', async () => {
     await chrome.tabs.create({ url: `${baseUrl}/social-accounts` });
   });
 });
+

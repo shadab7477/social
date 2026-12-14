@@ -179,3 +179,4 @@ class InstagramOAuthService implements SocialProviderInterface, OAuthProviderInt
         ];
     }
 }
+
