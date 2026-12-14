@@ -467,7 +467,7 @@
             block-size: 245px;
             display: flex;
             align-items: flex-end;
-            gap: 0.65rem;
+            gap: clamp(0.25rem, 1.2vw, 0.7rem);
             padding-block-start: 1.75rem;
             padding-inline: 0.25rem;
             border-block-end: 1px solid var(--finora-border);
@@ -492,9 +492,9 @@
         }
 
         .finora-bar-pill {
-            inline-size: clamp(18px, 52%, 40px);
+            inline-size: clamp(12px, 56%, 38px);
             background: linear-gradient(180deg, #065f46 0%, #047857 60%, #0d9488 100%);
-            border-radius: 12px 12px 4px 4px;
+            border-radius: 10px 10px 4px 4px;
             position: relative;
             transition: transform 0.2s ease, filter 0.2s ease;
             cursor: pointer;
@@ -524,16 +524,35 @@
             box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
             font-size: 0.72rem;
             white-space: nowrap;
+            max-inline-size: min(210px, 75dvw);
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.16s ease, transform 0.16s ease;
             z-index: 20;
         }
 
+        .finora-bar-col:first-child .finora-bar-tooltip {
+            inset-inline-start: 0;
+            transform: translateY(4px);
+        }
+
+        .finora-bar-col:last-child .finora-bar-tooltip {
+            inset-inline-start: auto;
+            inset-inline-end: 0;
+            transform: translateY(4px);
+        }
+
         .finora-bar-col:hover .finora-bar-tooltip,
         .finora-bar-col:focus-within .finora-bar-tooltip {
             opacity: 1;
             transform: translateX(-50%) translateY(0);
+        }
+
+        .finora-bar-col:first-child:hover .finora-bar-tooltip,
+        .finora-bar-col:first-child:focus-within .finora-bar-tooltip,
+        .finora-bar-col:last-child:hover .finora-bar-tooltip,
+        .finora-bar-col:last-child:focus-within .finora-bar-tooltip {
+            transform: translateY(0);
         }
 
         /* Table refinements on light surface */
@@ -574,6 +593,23 @@
             border: 1px solid var(--finora-border);
             border-radius: 14px;
             padding: 0.35rem;
+            max-inline-size: 100%;
+        }
+
+        @media (max-width: 767.98px) {
+            .finora-tab-strip {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                scrollbar-width: none;
+                -webkit-overflow-scrolling: touch;
+            }
+            .finora-tab-strip::-webkit-scrollbar {
+                display: none;
+            }
+            .finora-tab-btn {
+                flex: 0 0 auto;
+                white-space: nowrap;
+            }
         }
 
         .finora-tab-btn {

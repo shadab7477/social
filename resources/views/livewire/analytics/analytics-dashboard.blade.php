@@ -39,10 +39,10 @@
         }
 
         .recur-menu-item.active {
-            background: #f0f7ff;
-            border-color: #dbeafe;
-            color: #1e40af;
-            font-weight: 600;
+            background: #eef6d6;
+            border-color: #dcebc2;
+            color: #064e3b;
+            font-weight: 700;
         }
 
         .recur-menu-icon {
@@ -74,9 +74,9 @@
         }
 
         .recur-profile-card.selected {
-            border-color: #2563eb;
-            background: #ffffff;
-            box-shadow: 0 0 0 1px #2563eb, 0 4px 12px rgba(37, 99, 235, 0.08);
+            border-color: #047857;
+            background: #f9fcf5;
+            box-shadow: 0 0 0 1px #047857, 0 4px 12px rgba(6, 78, 59, 0.08);
         }
 
         .profile-avatar-box {
@@ -207,8 +207,8 @@
         }
 
         .btn-recur-primary {
-            background: #2563eb;
-            border: 1px solid #2563eb;
+            background: #064e3b;
+            border: 1px solid #064e3b;
             color: #ffffff;
             font-weight: 600;
             font-size: 0.85rem;
@@ -217,12 +217,13 @@
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+            box-shadow: 0 4px 12px rgba(6, 78, 59, 0.22);
             transition: all 0.15s ease;
         }
 
         .btn-recur-primary:hover {
-            background: #1d4ed8;
+            background: #047857;
+            border-color: #047857;
             color: #ffffff;
         }
 
@@ -273,7 +274,7 @@
             <!-- Top Filter Category Items -->
             <div class="status-pills-scroller flex-lg-column gap-2 gap-lg-1 pb-1 pb-lg-0">
                 <div wire:click="setViewMode('overview')" class="recur-menu-item flex-shrink-0 {{ $viewMode === 'overview' ? 'active' : '' }}">
-                    <div class="recur-menu-icon" style="background: #eef2ff; color: #4f46e5;">
+                    <div class="recur-menu-icon" style="background: #eef6df; color: #064e3b;">
                         <i class="bi bi-grid-fill"></i>
                     </div>
                     <div>
@@ -283,7 +284,7 @@
                 </div>
 
                 <div wire:click="setViewMode('by_label')" class="recur-menu-item flex-shrink-0 {{ $viewMode === 'by_label' ? 'active' : '' }}">
-                    <div class="recur-menu-icon" style="background: #eff6ff; color: #2563eb;">
+                    <div class="recur-menu-icon" style="background: #ecfdf5; color: #047857;">
                         <i class="bi bi-bar-chart-line-fill"></i>
                     </div>
                     <div>
@@ -293,7 +294,7 @@
                 </div>
 
                 <div wire:click="setViewMode('custom_reports')" class="recur-menu-item flex-shrink-0 {{ $viewMode === 'custom_reports' ? 'active' : '' }}">
-                    <div class="recur-menu-icon" style="background: #eff6ff; color: #2563eb;">
+                    <div class="recur-menu-icon" style="background: #f1f6f3; color: #064e3b;">
                         <i class="bi bi-file-earmark-bar-graph"></i>
                     </div>
                     <div>

@@ -26,7 +26,7 @@
             <div class="sidebar-brand d-flex align-items-center justify-content-between">
                 <div class="d-flex align-items-center gap-2">
                     <div class="brand-icon">
-                        <i class="bi bi-send-fill"></i>
+                        <i class="bi bi-layers-half"></i>
                     </div>
                     <div>
                         <div class="brand-name lh-1">
@@ -34,7 +34,7 @@
                         </div>
                     </div>
                 </div>
-                <button class="btn-close btn-close-white d-lg-none" type="button" onclick="closeMobileSidebar()" aria-label="Close navigation menu"></button>
+                <button class="btn-close d-lg-none" type="button" onclick="closeMobileSidebar()" aria-label="Close navigation menu"></button>
             </div>
 
             @php
@@ -48,14 +48,14 @@
                     <div class="dropdown">
                         <button class="btn btn-sm w-100 text-start d-flex align-items-center justify-content-between p-2 rounded-3 sidebar-workspace-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.78rem;">
                             <div class="d-flex align-items-center gap-2 text-truncate">
-                                <span class="pulse-online"></span>
+                                <span class="pulse-online" style="background: #10b981;"></span>
                                 <div class="text-truncate">
-                                    <div class="text-white small fw-semibold text-truncate" style="max-width: 135px;">
+                                    <div class="text-dark small fw-bold text-truncate" style="max-width: 145px;">
                                         {{ session('active_workspace_name', 'Workspace') }}
                                     </div>
                                 </div>
                             </div>
-                            <i class="bi bi-chevron-expand text-white-50 small"></i>
+                            <i class="bi bi-chevron-expand text-muted small"></i>
                         </button>
                         <ul class="dropdown-menu shadow border-0 p-2" style="min-width: 220px; border-radius: 16px;">
                             <li class="dropdown-header text-uppercase small text-muted fw-bold">Switch Workspace</li>
@@ -86,8 +86,8 @@
             @else
                 <div class="px-3 pt-1 pb-2">
                     <div class="p-2 sidebar-workspace-btn rounded-3 d-flex align-items-center gap-2">
-                        <span class="badge bg-primary rounded-pill">Client Portal</span>
-                        <span class="small fw-semibold text-white text-truncate">{{ session('active_workspace_name', 'Brand') }}</span>
+                        <span class="badge rounded-pill" style="background: #064e3b; color: #d9f94b;">Client Portal</span>
+                        <span class="small fw-bold text-dark text-truncate">{{ session('active_workspace_name', 'Brand') }}</span>
                     </div>
                 </div>
             @endif
@@ -207,17 +207,17 @@
             <div class="sidebar-footer">
                 <div class="d-flex align-items-center justify-content-between p-2 sidebar-user-card">
                     <div class="d-flex align-items-center gap-2 text-truncate">
-                        <div class="avatar text-white rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 32px; height: 32px; font-size: 0.78rem; background: linear-gradient(135deg, #4f46e5, #7c3aed);">
-                            {{ substr(auth()->user()->name ?? 'U', 0, 1) }}
+                        <div class="avatar rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 34px; height: 34px; font-size: 0.82rem; background: #d9f94b; color: #064e3b;">
+                            {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
                         </div>
-                        <div class="text-truncate" style="max-width: 118px;">
-                            <div class="fw-semibold text-white text-truncate small">{{ auth()->user()->name ?? 'User' }}</div>
+                        <div class="text-truncate" style="max-width: 124px;">
+                            <div class="fw-bold text-white text-truncate small">{{ auth()->user()->name ?? 'User' }}</div>
                             <div class="text-white-50 text-truncate" style="font-size: 0.68rem;">{{ auth()->user()->email ?? 'user@socialhubpost.com' }}</div>
                         </div>
                     </div>
                     <form method="POST" action="{{ route('logout') }}" class="m-0">
                         @csrf
-                        <button type="submit" class="btn btn-sm btn-link text-white-50 p-1 text-decoration-none" title="Sign Out" aria-label="Sign Out">
+                        <button type="submit" class="btn btn-sm btn-link text-white p-1 text-decoration-none opacity-75" title="Sign Out" aria-label="Sign Out">
                             <i class="bi bi-box-arrow-right fs-6" aria-hidden="true"></i>
                         </button>
                     </form>
@@ -232,7 +232,7 @@
         <div class="app-content">
             <!-- Global Livewire Navigation Loading Shimmer Bar -->
             <div wire:loading.delay class="position-fixed top-0 start-0 end-0" style="height: 3px; z-index: 9999;">
-                <div class="skeleton-box w-100 h-100" style="background: linear-gradient(90deg, #6366f1, #3b82f6, #ec4899); border-radius: 0;"></div>
+                <div class="skeleton-box w-100 h-100" style="background: linear-gradient(90deg, #064e3b, #d9f94b, #10b981); border-radius: 0;"></div>
             </div>
 
             <!-- Top Navbar -->
@@ -279,7 +279,7 @@
                     @if ($currWs && !$isClientViewer)
                         <div class="dropdown">
                             <button class="btn btn-sm btn-white bg-white border rounded-pill px-3 py-1 text-dark d-flex align-items-center gap-1 shadow-xs" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Share Client Connect Link" style="font-size: 0.8rem; font-weight: 600;">
-                                <i class="bi bi-link-45deg text-primary fs-6" aria-hidden="true"></i>
+                                <i class="bi bi-link-45deg text-success fs-6" aria-hidden="true"></i>
                                 <span class="d-none d-md-inline">Client Link</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2" style="width: min(290px, calc(100dvw - 1.5rem)); border-radius: 16px;">
@@ -311,8 +311,8 @@
                     <!-- User Avatar Circle -->
                     <div class="dropdown">
                         <button class="btn btn-link p-0 text-decoration-none header-circle-btn border-0" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
-                            <div class="rounded-circle text-white d-flex align-items-center justify-content-center fw-bold" style="width: 36px; height: 36px; background: #111827; font-size: 0.85rem;">
-                                {{ substr(auth()->user()->name ?? 'U', 0, 1) }}
+                            <div class="rounded-circle text-white d-flex align-items-center justify-content-center fw-bold" style="width: 36px; height: 36px; background: #064e3b; font-size: 0.85rem;">
+                                {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
                             </div>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2" style="min-width: 220px; border-radius: 18px;">

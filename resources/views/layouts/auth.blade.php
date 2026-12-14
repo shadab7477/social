@@ -20,10 +20,10 @@
         <!-- Logo -->
         <div class="text-center mb-3">
             <a href="{{ route('home') }}" class="d-inline-flex align-items-center gap-2 text-decoration-none">
-                <span class="d-inline-flex align-items-center justify-content-center text-white rounded-3" style="width: 36px; height: 36px; font-size: 1rem; background: linear-gradient(135deg, #4f46e5, #7c3aed); box-shadow: 0 6px 18px rgba(79, 70, 229, 0.45);">
-                    <i class="bi bi-send-fill" aria-hidden="true"></i>
+                <span class="d-inline-flex align-items-center justify-content-center rounded-3" style="width: 38px; height: 38px; font-size: 1.05rem; background: linear-gradient(135deg, #064e3b, #047857); color: #d9f94b; box-shadow: 0 6px 18px rgba(6, 78, 59, 0.45);">
+                    <i class="bi bi-layers-half" aria-hidden="true"></i>
                 </span>
-                <span class="fs-5 fw-bold text-white" style="letter-spacing: -0.03em;">SocialHub<span style="color: #818cf8;">Post</span></span>
+                <span class="fs-5 fw-bold text-white" style="letter-spacing: -0.03em;">SocialHub<span style="color: #d9f94b;">Post</span></span>
             </a>
         </div>
 

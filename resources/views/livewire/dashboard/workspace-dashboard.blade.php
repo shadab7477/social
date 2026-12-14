@@ -43,10 +43,10 @@
             <!-- Section 2: Crisp 4-Metric KPI Row -->
             <div class="row g-2 g-sm-3 mb-3">
                 <div class="col-6 col-md-3">
-                    <a href="{{ route('posts.index') }}" wire:navigate class="card-frosted kpi-accent-emerald p-3 h-100 d-flex flex-column justify-content-between text-decoration-none">
+                    <a href="{{ route('posts.index') }}" wire:navigate class="card-finora-hero p-3 h-100 d-flex flex-column justify-content-between text-decoration-none">
                         <div class="d-flex align-items-center justify-content-between mb-1">
-                            <span class="small fw-semibold text-muted">Published</span>
-                            <span class="icon-chip chip-emerald" style="width: 26px; height: 26px; font-size: 0.8rem;">
+                            <span class="small fw-bold text-dark">Published</span>
+                            <span class="icon-chip chip-emerald" style="width: 26px; height: 26px; font-size: 0.8rem; background: #ffffff;">
                                 <i class="bi bi-check2-circle" aria-hidden="true"></i>
                             </span>
                         </div>
