@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\WorkspaceRole;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -110,6 +111,26 @@ class Workspace extends Model
     {
         $member = $this->members()->where('user_id', $user->id)->first();
         return $member ? $member->role : null;
+    }
+
+    /**
+     * Subscription plan tier stored inside workspace settings JSON.
+     */
+    protected function planType(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => (string) data_get($this->settings, 'plan_type', 'starter'),
+        );
+    }
+
+    /**
+     * Maximum connected social profiles limit stored inside workspace settings JSON.
+     */
+    protected function maxProfiles(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => (int) data_get($this->settings, 'max_profiles', 10),
+        );
     }
 }
 

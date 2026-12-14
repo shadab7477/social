@@ -21,6 +21,7 @@ use App\Models\Workspace;
 use App\Models\WorkspaceMember;
 use App\Services\Social\Registry\SocialProviderManager;
 use App\Services\Tenancy\WorkspaceManagerService;
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
@@ -31,13 +32,18 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 #[Layout('layouts.admin')]
 class AdminDashboard extends Component
 {
     use WithPagination;
 
+    protected string $paginationTheme = 'bootstrap';
+
     public string $activeTab = 'overview'; // 'overview', 'users', 'workspaces', 'social_profiles', 'posts', 'diagnostics'
+    public string $chartRange = '7d'; // '7d', '30d', '6m'
+    public string $globalSearch = '';
 
     // Search filters
     public string $userSearch = '';
@@ -83,7 +89,44 @@ class AdminDashboard extends Component
     #[On('set-admin-tab')]
     public function setTab(string $tab): void
     {
+        $allowed = ['overview', 'users', 'workspaces', 'social_profiles', 'posts', 'diagnostics'];
+        if (!in_array($tab, $allowed, true)) {
+            return;
+        }
         $this->activeTab = $tab;
+        $this->dispatch('admin-tab-changed', tab: $tab);
+    }
+
+    #[On('admin-global-search')]
+    public function applyGlobalSearch(string $term = ''): void
+    {
+        $this->globalSearch = $term;
+        $this->syncSearchFromGlobal($term);
+    }
+
+    public function updatedGlobalSearch(string $value): void
+    {
+        $this->syncSearchFromGlobal($value);
+    }
+
+    private function syncSearchFromGlobal(string $term): void
+    {
+        $trimmed = trim($term);
+        $this->userSearch = $trimmed;
+        $this->workspaceSearch = $trimmed;
+        $this->profileSearch = $trimmed;
+        $this->postSearch = $trimmed;
+        $this->resetPage('usersPage');
+        $this->resetPage('workspacesPage');
+        $this->resetPage('profilesPage');
+        $this->resetPage('postsPage');
+    }
+
+    public function filterPlatform(string $platform): void
+    {
+        $this->platformFilter = $platform;
+        $this->resetPage('profilesPage');
+        $this->setTab('social_profiles');
     }
 
     #[On('trigger-cron')]
@@ -96,6 +139,12 @@ class AdminDashboard extends Component
     public function triggerClearCache(): void
     {
         $this->flushCache();
+    }
+
+    #[On('sync-all-analytics')]
+    public function triggerSyncAllAnalytics(): void
+    {
+        $this->syncAllAnalyticsGlobal();
     }
 
     public function updatedUserSearch(): void
@@ -131,6 +180,7 @@ class AdminDashboard extends Component
     {
         $this->newUserName = '';
         $this->newUserEmail = '';
+        $this->newUserPassword = '';
         $this->newUserIsAdmin = false;
         $this->showCreateUserModal = true;
     }
@@ -140,12 +190,17 @@ class AdminDashboard extends Component
         $this->validate([
             'newUserName' => 'required|min:2|max:100',
             'newUserEmail' => 'required|email|unique:users,email',
+            'newUserPassword' => 'nullable|string|min:6|max:100',
         ]);
 
+        $password = trim($this->newUserPassword) !== ''
+            ? Hash::make($this->newUserPassword)
+            : null;
+
         $user = User::create([
-            'name' => $this->newUserName,
+            'name' => trim($this->newUserName),
             'email' => strtolower(trim($this->newUserEmail)),
-            'password' => null,
+            'password' => $password,
             'email_verified_at' => now(),
             'is_super_admin' => $this->newUserIsAdmin,
             'timezone' => 'Asia/Kolkata',
@@ -160,6 +215,7 @@ class AdminDashboard extends Component
 
         $this->feedbackMessage = "User '{$user->name}' ({$user->email}) created successfully!";
         $this->feedbackType = 'success';
+        $this->newUserPassword = '';
         $this->showCreateUserModal = false;
     }
 
@@ -269,11 +325,20 @@ class AdminDashboard extends Component
 
     public function saveWorkspacePlan(): void
     {
+        $this->validate([
+            'editWorkspaceName' => 'required|string|min:2|max:120',
+            'editPlanType' => 'required|in:starter,professional,agency,enterprise',
+            'editMaxProfiles' => 'required|integer|min:1|max:1000',
+        ]);
+
         $ws = Workspace::findOrFail($this->editWorkspaceId);
+        $settings = is_array($ws->settings) ? $ws->settings : [];
+        $settings['plan_type'] = $this->editPlanType;
+        $settings['max_profiles'] = (int) $this->editMaxProfiles;
+
         $ws->update([
-            'name' => $this->editWorkspaceName,
-            'plan_type' => $this->editPlanType,
-            'max_profiles' => $this->editMaxProfiles,
+            'name' => trim($this->editWorkspaceName),
+            'settings' => $settings,
         ]);
 
         $this->feedbackMessage = "Workspace '{$ws->name}' updated: Plan [{$ws->plan_type}], Max Profiles [{$ws->max_profiles}].";
@@ -370,9 +435,64 @@ class AdminDashboard extends Component
             $this->feedbackMessage = "Variant #{$variant->id} published successfully! External ID: {$variant->external_post_id}";
             $this->feedbackType = 'success';
         } else {
-            $this->feedbackMessage = "Variant #{$variant->id} failed: " . ($variant->last_error_message ?? 'Unknown provider error');
+            $this->feedbackMessage = "Variant #{$variant->id} failed: " . ($variant->error_message ?? 'Unknown provider error');
             $this->feedbackType = 'danger';
         }
+    }
+
+    public function deletePostVariant(int $variantId): void
+    {
+        $variant = PostVariant::findOrFail($variantId);
+        $variant->delete();
+
+        $this->feedbackMessage = "Post variant #{$variantId} removed from queue.";
+        $this->feedbackType = 'warning';
+    }
+
+    public function exportPlatformCsv(): StreamedResponse
+    {
+        $filename = 'socialhubpost-admin-report-' . now()->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function (): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['Section', 'Item', 'Owner / Platform', 'Metric / Plan', 'Status / Count', 'Timestamp']);
+
+            fputcsv($handle, ['Summary', 'Total Users', 'Platform', 'Super Admins: ' . User::where('is_super_admin', true)->count(), User::count(), now()->toDateTimeString()]);
+            fputcsv($handle, ['Summary', 'Total Workspaces', 'Platform', 'Active: ' . Workspace::where('is_active', true)->count(), Workspace::count(), now()->toDateTimeString()]);
+            fputcsv($handle, ['Summary', 'Connected Channels', 'Platform', 'OAuth Connections: ' . SocialConnection::count(), SocialProfile::where('is_active', true)->count(), now()->toDateTimeString()]);
+            fputcsv($handle, ['Summary', 'Post Variants', 'Platform', 'Published: ' . PostVariant::where('status', PostStatus::PUBLISHED)->count(), 'Failed: ' . PostVariant::where('status', PostStatus::FAILED)->count(), now()->toDateTimeString()]);
+
+            foreach (Workspace::with(['owner', 'members', 'socialProfiles'])->latest()->get() as $ws) {
+                fputcsv($handle, [
+                    'Workspace',
+                    $ws->name,
+                    $ws->owner?->email ?? 'N/A',
+                    strtoupper((string) ($ws->plan_type ?? 'starter')) . ' (' . $ws->socialProfiles->count() . '/' . ($ws->max_profiles ?? 10) . ')',
+                    $ws->is_active ? 'Active' : 'Suspended',
+                    $ws->created_at?->toDateTimeString() ?? '',
+                ]);
+            }
+
+            foreach (SocialProfile::with(['workspace', 'connection'])->latest()->get() as $prof) {
+                fputcsv($handle, [
+                    'Channel',
+                    $prof->name,
+                    $prof->platform->label(),
+                    $prof->workspace?->name ?? 'N/A',
+                    $prof->publishing_enabled ? 'Enabled' : 'Paused',
+                    $prof->created_at?->toDateTimeString() ?? '',
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 
     // ==========================================
@@ -487,7 +607,7 @@ class AdminDashboard extends Component
         if (!empty(trim($this->postSearch))) {
             $term = '%' . trim($this->postSearch) . '%';
             $postsQuery->where(function ($q) use ($term) {
-                $q->where('caption', 'like', $term)
+                $q->where('custom_caption', 'like', $term)
                   ->orWhere('external_post_id', 'like', $term)
                   ->orWhereHas('post', fn($pq) => $pq->where('base_caption', 'like', $term));
             });
@@ -499,6 +619,34 @@ class AdminDashboard extends Component
 
         // 6. Diagnostics: Recent Sync Logs
         $recentSyncLogs = AnalyticsSyncLog::with('socialProfile')->latest('synced_at')->take(10)->get();
+
+        // 7. Overview Bento Datasets (Finora layout)
+        $activityChart = $this->buildActivityChartData();
+        $platformBreakdown = $this->buildPlatformBreakdown();
+
+        $recentWorkspacesQuery = Workspace::with(['owner'])
+            ->withCount(['members', 'socialProfiles'])
+            ->latest();
+
+        if (trim($this->globalSearch) !== '') {
+            $term = '%' . trim($this->globalSearch) . '%';
+            $recentWorkspacesQuery->where(function ($q) use ($term) {
+                $q->where('name', 'like', $term)
+                  ->orWhere('slug', 'like', $term);
+            });
+        }
+        $recentWorkspaces = $recentWorkspacesQuery->take(5)->get();
+
+        $queueHealthItems = PostVariant::with(['post.workspace', 'socialProfile'])
+            ->orderByRaw("CASE status WHEN 'failed' THEN 0 WHEN 'queued' THEN 1 WHEN 'scheduled' THEN 2 ELSE 3 END")
+            ->latest('updated_at')
+            ->take(5)
+            ->get();
+
+        $newUsersThisMonth = User::where('created_at', '>=', now()->startOfMonth())->count();
+        $publishedThisWeek = PostVariant::where('status', PostStatus::PUBLISHED)
+            ->where('updated_at', '>=', now()->subDays(7))
+            ->count();
 
         return view('livewire.admin.admin-dashboard', [
             'metrics' => [
@@ -514,12 +662,165 @@ class AdminDashboard extends Component
                 'failedPosts' => $failedPosts,
                 'totalMedia' => $totalMedia,
                 'totalSnapshots' => $totalSnapshots,
+                'newUsersThisMonth' => $newUsersThisMonth,
+                'publishedThisWeek' => $publishedThisWeek,
             ],
             'users' => $users,
             'workspaces' => $workspaces,
             'profiles' => $profiles,
             'allPosts' => $allPosts,
             'recentSyncLogs' => $recentSyncLogs,
+            'activityChart' => $activityChart,
+            'platformBreakdown' => $platformBreakdown,
+            'recentWorkspaces' => $recentWorkspaces,
+            'queueHealthItems' => $queueHealthItems,
+            'activePlatforms' => SocialPlatform::activeCases(),
         ])->title('Master Control Panel — Super Admin');
+    }
+
+    /**
+     * Build real publishing bucket series for the Overview emerald bar chart.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildActivityChartData(): array
+    {
+        $buckets = [];
+
+        if ($this->chartRange === '6m') {
+            $start = now()->subMonths(5)->startOfMonth();
+            for ($i = 0; $i < 6; $i++) {
+                $month = $start->copy()->addMonths($i);
+                $key = $month->format('Y-m');
+                $buckets[$key] = [
+                    'label' => $month->format('M'),
+                    'fullLabel' => $month->format('F Y'),
+                    'published' => 0,
+                    'scheduled' => 0,
+                    'failed' => 0,
+                    'total' => 0,
+                ];
+            }
+
+            $variants = PostVariant::where('created_at', '>=', $start)->get(['status', 'created_at', 'published_at']);
+            foreach ($variants as $variant) {
+                $date = Carbon::parse($variant->published_at ?? $variant->created_at);
+                $key = $date->format('Y-m');
+                if (!isset($buckets[$key])) {
+                    continue;
+                }
+                $this->accumulateVariantIntoBucket($buckets[$key], $variant->status);
+            }
+        } elseif ($this->chartRange === '30d') {
+            $days = 10;
+            $start = now()->subDays($days * 3 - 1)->startOfDay();
+            for ($i = 0; $i < $days; $i++) {
+                $windowStart = $start->copy()->addDays($i * 3);
+                $windowEnd = $windowStart->copy()->addDays(2)->endOfDay();
+                $buckets[] = [
+                    'start' => $windowStart,
+                    'end' => $windowEnd,
+                    'label' => $windowStart->format('d M'),
+                    'fullLabel' => $windowStart->format('d M') . ' – ' . $windowEnd->format('d M'),
+                    'published' => 0,
+                    'scheduled' => 0,
+                    'failed' => 0,
+                    'total' => 0,
+                ];
+            }
+
+            $variants = PostVariant::where('created_at', '>=', $start)->get(['status', 'created_at', 'published_at']);
+            foreach ($variants as $variant) {
+                $date = Carbon::parse($variant->published_at ?? $variant->created_at);
+                foreach ($buckets as $idx => $bucket) {
+                    if ($date->between($bucket['start'], $bucket['end'])) {
+                        $this->accumulateVariantIntoBucket($buckets[$idx], $variant->status);
+                        break;
+                    }
+                }
+            }
+
+            $buckets = array_map(function (array $bucket): array {
+                unset($bucket['start'], $bucket['end']);
+                return $bucket;
+            }, $buckets);
+        } else {
+            $start = now()->subDays(6)->startOfDay();
+            for ($i = 0; $i < 7; $i++) {
+                $day = $start->copy()->addDays($i);
+                $key = $day->format('Y-m-d');
+                $buckets[$key] = [
+                    'label' => $day->format('D'),
+                    'fullLabel' => $day->format('D, d M Y'),
+                    'published' => 0,
+                    'scheduled' => 0,
+                    'failed' => 0,
+                    'total' => 0,
+                ];
+            }
+
+            $variants = PostVariant::where('created_at', '>=', $start)->get(['status', 'created_at', 'published_at']);
+            foreach ($variants as $variant) {
+                $date = Carbon::parse($variant->published_at ?? $variant->created_at);
+                $key = $date->format('Y-m-d');
+                if (!isset($buckets[$key])) {
+                    continue;
+                }
+                $this->accumulateVariantIntoBucket($buckets[$key], $variant->status);
+            }
+        }
+
+        $buckets = array_values($buckets);
+        $max = max(1, (int) max(array_column($buckets, 'total') ?: [0]));
+
+        foreach ($buckets as $idx => $bucket) {
+            $buckets[$idx]['heightPct'] = $bucket['total'] > 0
+                ? max(14, (int) round(($bucket['total'] / $max) * 100))
+                : 8;
+        }
+
+        return $buckets;
+    }
+
+    private function accumulateVariantIntoBucket(array &$bucket, ?PostStatus $status): void
+    {
+        $bucket['total']++;
+        if ($status === PostStatus::PUBLISHED) {
+            $bucket['published']++;
+        } elseif (in_array($status, [PostStatus::SCHEDULED, PostStatus::QUEUED, PostStatus::PUBLISHING], true)) {
+            $bucket['scheduled']++;
+        } elseif ($status === PostStatus::FAILED) {
+            $bucket['failed']++;
+        }
+    }
+
+    /**
+     * Build active platform channel summary rows for the Overview bento list.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildPlatformBreakdown(): array
+    {
+        $profiles = SocialProfile::with('connection')->where('is_active', true)->get();
+        $rows = [];
+
+        foreach (SocialPlatform::activeCases() as $platform) {
+            $matching = $profiles->filter(fn (SocialProfile $p): bool => $p->platform === $platform);
+            $count = $matching->count();
+            $expiredCount = $matching->filter(fn (SocialProfile $p): bool => !$p->connection || $p->connection->isExpired())->count();
+
+            $rows[] = [
+                'value' => $platform->value,
+                'label' => $platform->label(),
+                'icon' => $platform->icon(),
+                'count' => $count,
+                'expired' => $expiredCount,
+                'status' => $count === 0 ? 'Unlinked' : ($expiredCount > 0 ? 'Refresh Needed' : 'Active'),
+            ];
+        }
+
+        usort($rows, fn (array $a, array $b): int => $b['count'] <=> $a['count']);
+
+        return array_slice($rows, 0, 5);
     }
 }
