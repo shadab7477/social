@@ -14,6 +14,9 @@ Route::prefix('v1')->group(function () {
     // Public Direct Login & Direct Signup Endpoints
     Route::post('/auth/login', [AuthApiController::class, 'login']);
     Route::post('/auth/register', [AuthApiController::class, 'register']);
+    Route::get('/reports/{reportId}/download', [WorkspaceResourcesApiController::class, 'downloadReport'])
+        ->name('api.reports.download')
+        ->middleware('signed');
 
     // Protected Multi-Tenant Bearer API Endpoints
     Route::middleware('api.auth')->group(function () {

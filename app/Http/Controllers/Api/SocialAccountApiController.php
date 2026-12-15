@@ -29,7 +29,10 @@ class SocialAccountApiController extends Controller
                 'value' => $platform->value,
                 'label' => $platform->label(),
                 'connected_count' => $counts[$platform->value] ?? 0,
-                'oauth_connect_url' => route('oauth.connect', ['platform' => $platform->value]),
+                'oauth_connect_url' => route('client-connect.oauth', [
+                    'uuid' => $workspace->uuid,
+                    'platform' => $platform->value,
+                ]),
                 'client_connect_url' => route('client-connect.oauth', [
                     'uuid' => $workspace->uuid,
                     'platform' => $platform->value,
@@ -136,3 +139,4 @@ class SocialAccountApiController extends Controller
         return response()->json(['message' => 'Profile removed.']);
     }
 }
+

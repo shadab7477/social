@@ -24,6 +24,8 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 
 class WorkspaceResourcesApiController extends Controller
 {
@@ -242,6 +244,7 @@ class WorkspaceResourcesApiController extends Controller
 
     public function reports(): JsonResponse
     {
+        $workspace = app('current_workspace');
         $reports = Report::with('client')->latest()->take(25)->get()->map(fn (Report $r) => [
             'id' => $r->id,
             'title' => $r->title,
@@ -250,7 +253,10 @@ class WorkspaceResourcesApiController extends Controller
             'client_name' => $r->client?->name,
             'date_from' => $r->date_from?->toDateString(),
             'date_to' => $r->date_to?->toDateString(),
-            'download_url' => route('reports.download', $r->id),
+            'download_url' => URL::temporarySignedRoute('api.reports.download', now()->addMinutes(30), [
+                'reportId' => $r->id,
+                'workspace' => $workspace->id,
+            ]),
             'created_at' => $r->created_at?->toIso8601String(),
         ])->values();
 
@@ -284,9 +290,43 @@ class WorkspaceResourcesApiController extends Controller
                 'id' => $report->id,
                 'title' => $report->title,
                 'format' => $report->format->value,
-                'download_url' => route('reports.download', $report->id),
+                'download_url' => URL::temporarySignedRoute('api.reports.download', now()->addMinutes(30), [
+                    'reportId' => $report->id,
+                    'workspace' => $workspace->id,
+                ]),
             ],
         ], 201);
+    }
+
+    public function downloadReport(Request $request, int $reportId)
+    {
+        $workspaceId = (int) $request->query('workspace');
+        $report = Report::where('workspace_id', $workspaceId)->findOrFail($reportId);
+
+        if (!$report->file_path || !Storage::disk('public')->exists($report->file_path)) {
+            abort(404, 'The generated report file was not found.');
+        }
+
+        $cleanTitle = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $report->title);
+
+        if ($report->format === ReportFormat::PDF && class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
+            $html = Storage::disk('public')->get($report->file_path);
+            $html = preg_replace('/<link[^>]*>/i', '', $html) ?? $html;
+            $accentColor = $report->branding_options['primary_color'] ?? '#4f46e5';
+            $html = str_replace('var(--primary-accent)', $accentColor, $html);
+            $downloadFilename = "{$cleanTitle}-{$report->date_from->format('Ymd')}-{$report->date_to->format('Ymd')}.pdf";
+
+            return \Barryvdh\DomPDF\Facade\Pdf::loadHTML($html)
+                ->setOption(['isRemoteEnabled' => false, 'defaultFont' => 'DejaVu Sans'])
+                ->setPaper('a4', 'portrait')
+                ->download($downloadFilename);
+        }
+
+        $fullPath = Storage::disk('public')->path($report->file_path);
+        $extension = $report->format === ReportFormat::CSV ? 'csv' : 'html';
+        $downloadFilename = "{$cleanTitle}-{$report->date_from->format('Ymd')}-{$report->date_to->format('Ymd')}.{$extension}";
+
+        return response()->download($fullPath, $downloadFilename);
     }
 
     // ==========================================
@@ -428,3 +468,4 @@ class WorkspaceResourcesApiController extends Controller
         return response()->json(['message' => 'Password updated successfully.']);
     }
 }
+

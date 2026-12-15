@@ -188,13 +188,21 @@ class MobileApiTest extends TestCase
             ->assertJsonCount(1, 'members')
             ->assertJsonCount(1, 'invitations');
 
-        $this->withToken($token)->postJson('/api/v1/reports', [
+        $reportRes = $this->withToken($token)->postJson('/api/v1/reports', [
             'title' => 'Monthly Brand Digest',
             'format' => 'csv',
             'date_from' => now()->subDays(14)->toDateString(),
             'date_to' => now()->toDateString(),
             'client_id' => $clientId,
         ])->assertCreated();
+
+        $downloadUrl = $reportRes->json('report.download_url');
+        $this->get($downloadUrl)->assertOk();
+        $this->get($downloadUrl . 'tampered')->assertForbidden();
+
+        $this->withToken($token)->getJson('/api/v1/social-accounts')
+            ->assertOk()
+            ->assertJsonPath('platforms.0.oauth_connect_url', fn ($u) => str_contains($u, '/client-connect/'));
 
         $this->withToken($token)->getJson('/api/v1/reports')->assertOk()->assertJsonCount(1, 'reports');
         $this->withToken($token)->postJson('/api/v1/billing/plan', ['plan' => 'agency_pro'])->assertOk();
@@ -211,3 +219,4 @@ class MobileApiTest extends TestCase
             ->assertJsonPath('kpis.clients', 1);
     }
 }
+
