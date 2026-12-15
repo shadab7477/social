@@ -1,0 +1,213 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\SocialPlatform;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class MobileApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_direct_signup_login_and_logout_flow(): void
+    {
+        // Unauthenticated requests are rejected cleanly with 401
+        $this->getJson('/api/v1/dashboard')->assertStatus(401);
+
+        // 1. Direct Signup
+        $signup = $this->postJson('/api/v1/auth/register', [
+            'name' => 'Aarav Sharma',
+            'email' => 'aarav@agency.test',
+            'password' => 'Secret#2026',
+            'password_confirmation' => 'Secret#2026',
+            'workspace_name' => 'Aarav Growth Studio',
+            'timezone' => 'Asia/Kolkata',
+        ]);
+
+        $signup->assertCreated()
+            ->assertJsonStructure([
+                'token',
+                'user' => ['id', 'name', 'email'],
+                'workspace' => ['id', 'uuid', 'name', 'role'],
+                'workspaces',
+            ]);
+
+        $token = $signup->json('token');
+
+        // 2. Direct Login with wrong password fails
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'aarav@agency.test',
+            'password' => 'wrong-pass',
+        ])->assertStatus(422);
+
+        // 3. Direct Login with valid password succeeds
+        $login = $this->postJson('/api/v1/auth/login', [
+            'email' => 'aarav@agency.test',
+            'password' => 'Secret#2026',
+        ]);
+        $login->assertOk()->assertJsonPath('workspace.name', 'Aarav Growth Studio');
+        $loginToken = $login->json('token');
+
+        // 4. Fetch /auth/me
+        $this->withToken($loginToken)
+            ->getJson('/api/v1/auth/me')
+            ->assertOk()
+            ->assertJsonPath('user.email', 'aarav@agency.test');
+
+        // 5. Logout revokes token
+        $this->withToken($loginToken)->postJson('/api/v1/auth/logout')->assertOk();
+        $this->withToken($loginToken)->getJson('/api/v1/auth/me')->assertStatus(401);
+
+        // First token remains valid until revoked
+        $this->withToken($token)->getJson('/api/v1/dashboard')->assertOk();
+    }
+
+    public function test_mobile_api_covers_all_workspace_screens_without_static_fallbacks(): void
+    {
+        Storage::fake('public');
+
+        $signup = $this->postJson('/api/v1/auth/register', [
+            'name' => 'Neha Kapoor',
+            'email' => 'neha@studio.test',
+            'password' => 'Studio#999',
+            'password_confirmation' => 'Studio#999',
+            'workspace_name' => 'Studio Alpha',
+        ]);
+        $signup->assertCreated();
+        $token = $signup->json('token');
+
+        // 1. Create Client & Assisted Facebook Channel
+        $clientRes = $this->withToken($token)->postJson('/api/v1/clients', [
+            'name' => 'Urban Coffee Roasters',
+            'contact_email' => 'founder@urbancoffee.test',
+        ]);
+        $clientRes->assertCreated();
+        $clientId = $clientRes->json('client.id');
+
+        $fbRes = $this->withToken($token)->postJson('/api/v1/social-accounts/assisted-facebook', [
+            'subtype' => 'group',
+            'name' => 'Coffee Lovers Community',
+            'url' => 'https://www.facebook.com/groups/coffeelovers',
+            'client_id' => $clientId,
+        ]);
+        $fbRes->assertCreated();
+        $profileId = $fbRes->json('profile.id');
+
+        $this->withToken($token)->getJson('/api/v1/social-accounts')
+            ->assertOk()
+            ->assertJsonCount(1, 'profiles');
+
+        // 2. Media Folder + Multipart Upload
+        $folderRes = $this->withToken($token)->postJson('/api/v1/media/folders', [
+            'name' => 'Campaign Creatives',
+        ]);
+        $folderRes->assertCreated();
+        $folderId = $folderRes->json('folder.id');
+
+        $uploadRes = $this->withToken($token)->post('/api/v1/media/upload', [
+            'folder_id' => $folderId,
+            'file' => UploadedFile::fake()->image('latte.jpg', 800, 800),
+        ], ['Accept' => 'application/json']);
+        $uploadRes->assertCreated()->assertJsonPath('asset.file_name', 'latte.jpg');
+        $assetId = $uploadRes->json('asset.id');
+
+        // 3. Live AI failure returns real 502 error (no fake offline template) + live success via Http::fake
+        config()->set('services.groq.api_key', '');
+        config()->set('services.openai.api_key', '');
+        config()->set('services.gemini.api_key', '');
+
+        $this->withToken($token)->postJson('/api/v1/posts/ai-generate', [
+            'action' => 'caption',
+            'topic' => 'Latte Art Drop',
+        ])->assertStatus(502);
+
+        config()->set('services.groq.api_key', 'gsk_live_test');
+        Http::fake([
+            'https://api.groq.com/*' => Http::response([
+                'choices' => [['message' => ['content' => 'Freshly roasted single-origin espresso now pouring!']]],
+            ], 200),
+        ]);
+
+        $this->withToken($token)->postJson('/api/v1/posts/ai-generate', [
+            'action' => 'caption',
+            'topic' => 'Fresh roast',
+        ])->assertOk()->assertJsonPath('content', 'Freshly roasted single-origin espresso now pouring!');
+
+        // 4. Schedule Post, Submit Approval, Approve, Calendar & Reschedule
+        $postRes = $this->withToken($token)->postJson('/api/v1/posts', [
+            'profile_ids' => [$profileId],
+            'client_id' => $clientId,
+            'base_caption' => 'Weekend Espresso Tasting Event',
+            'action' => 'submit_approval',
+            'scheduled_at' => now()->addDays(2)->toIso8601String(),
+            'media_asset_ids' => [$assetId],
+        ]);
+        $postRes->assertCreated();
+
+        $approvals = $this->withToken($token)->getJson('/api/v1/approvals?status=pending')
+            ->assertOk()
+            ->assertJsonCount(1, 'approvals');
+        $approvalId = $approvals->json('approvals.0.id');
+
+        $this->withToken($token)->postJson("/api/v1/approvals/{$approvalId}/approve")->assertOk();
+
+        $postsList = $this->withToken($token)->getJson('/api/v1/posts')
+            ->assertOk()
+            ->assertJsonPath('metrics.all', 1);
+        $variantId = $postsList->json('items.0.id');
+
+        $this->withToken($token)->patchJson("/api/v1/calendar/{$variantId}/reschedule", [
+            'scheduled_at' => now()->addDays(3)->toIso8601String(),
+        ])->assertOk();
+
+        $this->withToken($token)->getJson('/api/v1/calendar')
+            ->assertOk()
+            ->assertJsonCount(1, 'events');
+
+        // 5. Analytics, Inbox, Team, Reports, Billing, Settings, Dashboard
+        $this->withToken($token)->getJson('/api/v1/analytics?date_range=30d')
+            ->assertOk()
+            ->assertJsonPath('kpis.impressions', 0);
+
+        $this->withToken($token)->getJson('/api/v1/inbox')
+            ->assertOk()
+            ->assertJsonCount(0, 'conversations');
+
+        $this->withToken($token)->postJson('/api/v1/team/invite', [
+            'email' => 'editor@studio.test',
+            'role' => 'editor',
+        ])->assertCreated();
+
+        $this->withToken($token)->getJson('/api/v1/team')
+            ->assertOk()
+            ->assertJsonCount(1, 'members')
+            ->assertJsonCount(1, 'invitations');
+
+        $this->withToken($token)->postJson('/api/v1/reports', [
+            'title' => 'Monthly Brand Digest',
+            'format' => 'csv',
+            'date_from' => now()->subDays(14)->toDateString(),
+            'date_to' => now()->toDateString(),
+            'client_id' => $clientId,
+        ])->assertCreated();
+
+        $this->withToken($token)->getJson('/api/v1/reports')->assertOk()->assertJsonCount(1, 'reports');
+        $this->withToken($token)->postJson('/api/v1/billing/plan', ['plan' => 'agency_pro'])->assertOk();
+        $this->withToken($token)->getJson('/api/v1/billing')->assertOk()->assertJsonPath('selected_plan', 'agency_pro');
+        $this->withToken($token)->putJson('/api/v1/settings/workspace', [
+            'name' => 'Studio Alpha Pro',
+            'timezone' => 'Asia/Kolkata',
+            'require_approval_default' => true,
+        ])->assertOk();
+
+        $this->withToken($token)->getJson('/api/v1/dashboard')
+            ->assertOk()
+            ->assertJsonPath('kpis.connected_profiles', 1)
+            ->assertJsonPath('kpis.clients', 1);
+    }
+}

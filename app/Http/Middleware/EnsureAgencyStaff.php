@@ -16,7 +16,7 @@ class EnsureAgencyStaff
         $user = $request->user();
 
         if ($user && $user->isClientViewer()) {
-            if ($request->expectsJson()) {
+            if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json(['message' => 'Restricted to agency staff.'], 403);
             }
 

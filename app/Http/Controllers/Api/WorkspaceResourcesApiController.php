@@ -1,0 +1,430 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Enums\ApprovalStatus;
+use App\Enums\PostStatus;
+use App\Enums\ReportFormat;
+use App\Enums\WorkspaceRole;
+use App\Http\Controllers\Controller;
+use App\Models\Approval;
+use App\Models\Client;
+use App\Models\MediaAsset;
+use App\Models\Post;
+use App\Models\Report;
+use App\Models\SocialProfile;
+use App\Models\UsageRecord;
+use App\Models\WorkspaceInvitation;
+use App\Models\WorkspaceMember;
+use App\Services\Approvals\ApprovalService;
+use App\Services\Clients\ClientService;
+use App\Services\Reports\ReportBuilderService;
+use App\Services\Tenancy\WorkspaceManagerService;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+
+class WorkspaceResourcesApiController extends Controller
+{
+    // ==========================================
+    // CLIENTS
+    // ==========================================
+
+    public function clients(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->query('search', ''));
+        $query = Client::withCount('profiles')->orderBy('name');
+        if ($search !== '') {
+            $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('client_code', 'like', "%{$search}%"));
+        }
+
+        return response()->json([
+            'clients' => $query->get()->map(fn (Client $c) => [
+                'id' => $c->id,
+                'name' => $c->name,
+                'client_code' => $c->client_code,
+                'contact_person' => $c->contact_person,
+                'contact_email' => $c->contact_email,
+                'contact_phone' => $c->contact_phone,
+                'timezone' => $c->timezone,
+                'status' => $c->status,
+                'profiles_count' => (int) $c->profiles_count,
+            ])->values(),
+        ]);
+    }
+
+    public function storeClient(Request $request, ClientService $clientService): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:255'],
+            'client_code' => ['nullable', 'string', 'max:50'],
+            'contact_person' => ['nullable', 'string', 'max:255'],
+            'contact_email' => ['nullable', 'email', 'max:255'],
+            'contact_phone' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $client = $clientService->createClient(app('current_workspace'), $validated);
+
+        return response()->json([
+            'message' => 'Client created.',
+            'client' => [
+                'id' => $client->id,
+                'name' => $client->name,
+                'client_code' => $client->client_code,
+                'status' => $client->status,
+            ],
+        ], 201);
+    }
+
+    public function destroyClient(int $clientId): JsonResponse
+    {
+        Client::findOrFail($clientId)->delete();
+        return response()->json(['message' => 'Client deleted.']);
+    }
+
+    // ==========================================
+    // APPROVALS
+    // ==========================================
+
+    public function approvals(Request $request): JsonResponse
+    {
+        $status = (string) $request->query('status', 'pending');
+        $query = Approval::with(['post.client', 'post.author', 'post.variants.socialProfile'])
+            ->latest('updated_at');
+
+        if ($status !== '' && $status !== 'all') {
+            $statusEnum = ApprovalStatus::tryFrom($status);
+            if ($statusEnum) {
+                $query->where('status', $statusEnum);
+            }
+        }
+
+        return response()->json([
+            'approvals' => $query->take(40)->get()->map(fn (Approval $a) => [
+                'id' => $a->id,
+                'post_id' => $a->post_id,
+                'status' => $a->status?->value,
+                'stage' => $a->current_stage?->value,
+                'rejection_reason' => $a->rejection_reason,
+                'caption' => $a->post?->base_caption ?? '',
+                'title' => $a->post?->title,
+                'client_name' => $a->post?->client?->name,
+                'author_name' => $a->post?->author?->name,
+                'scheduled_at' => $a->post?->scheduled_at?->toIso8601String(),
+                'channels' => $a->post?->variants->map(fn ($v) => $v->socialProfile?->name)->filter()->values() ?? [],
+            ])->values(),
+        ]);
+    }
+
+    public function approvePost(int $approvalId, Request $request, ApprovalService $approvalService): JsonResponse
+    {
+        $approval = Approval::with(['post.client.members'])->findOrFail($approvalId);
+        $approvalService->approve($approval, $request->user(), $request->input('note'));
+
+        return response()->json(['message' => 'Post approved.']);
+    }
+
+    public function requestChanges(int $approvalId, Request $request, ApprovalService $approvalService): JsonResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:2', 'max:1000'],
+        ]);
+
+        $approval = Approval::findOrFail($approvalId);
+        $approvalService->requestChanges($approval, $request->user(), $validated['reason']);
+
+        return response()->json(['message' => 'Revision requested and post returned to draft.']);
+    }
+
+    public function rejectPost(int $approvalId, Request $request, ApprovalService $approvalService): JsonResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:2', 'max:1000'],
+        ]);
+
+        $approval = Approval::findOrFail($approvalId);
+        $approvalService->reject($approval, $request->user(), $validated['reason']);
+
+        return response()->json(['message' => 'Post rejected.']);
+    }
+
+    // ==========================================
+    // TEAM & ROLES
+    // ==========================================
+
+    public function team(): JsonResponse
+    {
+        $workspace = app('current_workspace');
+        $members = WorkspaceMember::where('workspace_id', $workspace->id)->with('user')->get();
+        $invitations = WorkspaceInvitation::where('workspace_id', $workspace->id)
+            ->whereNull('accepted_at')
+            ->latest()
+            ->get();
+
+        return response()->json([
+            'members' => $members->map(fn (WorkspaceMember $m) => [
+                'id' => $m->id,
+                'user_id' => $m->user_id,
+                'name' => $m->user?->name ?? 'Member',
+                'email' => $m->user?->email ?? '',
+                'role' => $m->role->value,
+                'role_label' => $m->role->label(),
+                'is_owner' => $m->isOwner(),
+            ])->values(),
+            'invitations' => $invitations->map(fn (WorkspaceInvitation $inv) => [
+                'id' => $inv->id,
+                'email' => $inv->email,
+                'role' => $inv->role?->value ?? (string) $inv->role,
+                'invite_url' => route('invitations.accept', ['token' => $inv->token]),
+                'expires_at' => $inv->expires_at?->toIso8601String(),
+            ])->values(),
+            'roles' => collect(WorkspaceRole::cases())
+                ->reject(fn (WorkspaceRole $r) => $r === WorkspaceRole::OWNER)
+                ->map(fn (WorkspaceRole $r) => ['value' => $r->value, 'label' => $r->label()])
+                ->values(),
+        ]);
+    }
+
+    public function inviteMember(Request $request, WorkspaceManagerService $workspaceManager): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+            'role' => ['required', 'in:admin,manager,editor,client_viewer'],
+        ]);
+
+        $workspace = app('current_workspace');
+        $invitation = $workspaceManager->inviteMember(
+            $workspace,
+            $request->user(),
+            $validated['email'],
+            WorkspaceRole::from($validated['role'])
+        );
+
+        return response()->json([
+            'message' => 'Invitation created.',
+            'invite_url' => route('invitations.accept', ['token' => $invitation->token]),
+        ], 201);
+    }
+
+    public function updateMemberRole(int $memberId, Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'role' => ['required', 'in:admin,manager,editor,client_viewer'],
+        ]);
+
+        $workspace = app('current_workspace');
+        $member = WorkspaceMember::where('workspace_id', $workspace->id)->findOrFail($memberId);
+        if ($member->isOwner()) {
+            return response()->json(['message' => 'Primary workspace owner role cannot be changed.'], 422);
+        }
+
+        $member->update(['role' => WorkspaceRole::from($validated['role'])]);
+
+        return response()->json(['message' => 'Member role updated.']);
+    }
+
+    public function removeMember(int $memberId): JsonResponse
+    {
+        $workspace = app('current_workspace');
+        $member = WorkspaceMember::where('workspace_id', $workspace->id)->findOrFail($memberId);
+        if ($member->isOwner()) {
+            return response()->json(['message' => 'Primary workspace owner cannot be removed.'], 422);
+        }
+
+        $member->delete();
+        return response()->json(['message' => 'Team member removed.']);
+    }
+
+    // ==========================================
+    // REPORTS
+    // ==========================================
+
+    public function reports(): JsonResponse
+    {
+        $reports = Report::with('client')->latest()->take(25)->get()->map(fn (Report $r) => [
+            'id' => $r->id,
+            'title' => $r->title,
+            'format' => $r->format?->value ?? (string) $r->format,
+            'status' => $r->status?->value ?? (string) $r->status,
+            'client_name' => $r->client?->name,
+            'date_from' => $r->date_from?->toDateString(),
+            'date_to' => $r->date_to?->toDateString(),
+            'download_url' => route('reports.download', $r->id),
+            'created_at' => $r->created_at?->toIso8601String(),
+        ])->values();
+
+        return response()->json(['reports' => $reports]);
+    }
+
+    public function generateReport(Request $request, ReportBuilderService $reportService): JsonResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'min:2', 'max:180'],
+            'format' => ['required', 'in:pdf,csv'],
+            'date_from' => ['required', 'date'],
+            'date_to' => ['required', 'date', 'after_or_equal:date_from'],
+            'client_id' => ['nullable', 'integer'],
+        ]);
+
+        $workspace = app('current_workspace');
+        $report = $reportService->createReport(
+            $request->user(),
+            trim($validated['title']),
+            $validated['format'] === 'csv' ? ReportFormat::CSV : ReportFormat::PDF,
+            Carbon::parse($validated['date_from']),
+            Carbon::parse($validated['date_to']),
+            $validated['client_id'] ?? null,
+            ['agency_name' => $workspace->name]
+        );
+
+        return response()->json([
+            'message' => 'Report generated.',
+            'report' => [
+                'id' => $report->id,
+                'title' => $report->title,
+                'format' => $report->format->value,
+                'download_url' => route('reports.download', $report->id),
+            ],
+        ], 201);
+    }
+
+    // ==========================================
+    // BILLING & USAGE
+    // ==========================================
+
+    public function billing(): JsonResponse
+    {
+        $workspace = app('current_workspace');
+        $month = now()->format('Y-m');
+        $settings = $workspace->settings ?? [];
+        $selectedPlan = $settings['billing_plan'] ?? match ($settings['plan_type'] ?? null) {
+            'professional', 'agency' => 'agency_pro',
+            'enterprise' => 'enterprise',
+            default => 'starter',
+        };
+
+        $plans = [
+            ['key' => 'starter', 'name' => 'Starter', 'monthly' => 29, 'annual' => 24, 'profiles' => 10, 'members' => 3, 'ai_limit' => 250, 'storage_mb' => 2048],
+            ['key' => 'agency_pro', 'name' => 'Agency Pro', 'monthly' => 79, 'annual' => 65, 'profiles' => 50, 'members' => 15, 'ai_limit' => 2000, 'storage_mb' => 10240],
+            ['key' => 'enterprise', 'name' => 'Enterprise', 'monthly' => 199, 'annual' => 165, 'profiles' => 250, 'members' => 100, 'ai_limit' => 10000, 'storage_mb' => 51200],
+        ];
+
+        $activePlan = collect($plans)->firstWhere('key', $selectedPlan) ?? $plans[0];
+        if (isset($settings['max_profiles'])) {
+            $activePlan['profiles'] = (int) $settings['max_profiles'];
+        }
+
+        return response()->json([
+            'selected_plan' => $selectedPlan,
+            'billing_cycle' => $settings['billing_cycle'] ?? 'monthly',
+            'active_plan' => $activePlan,
+            'plans' => $plans,
+            'usage' => [
+                'profiles' => SocialProfile::count(),
+                'members' => $workspace->members()->count(),
+                'posts' => Post::where('created_at', '>=', now()->startOfMonth())->count(),
+                'ai_requests' => (int) UsageRecord::where('metric_key', 'ai_requests_count')
+                    ->where('billing_cycle_month', $month)
+                    ->value('usage_count'),
+                'storage_mb' => round((MediaAsset::sum('file_size') ?? 0) / (1024 * 1024), 2),
+            ],
+        ]);
+    }
+
+    public function updatePlan(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'plan' => ['required', 'in:starter,agency_pro,enterprise'],
+            'billing_cycle' => ['nullable', 'in:monthly,annual'],
+        ]);
+
+        $workspace = app('current_workspace');
+        $quotas = [
+            'starter' => ['plan_type' => 'starter', 'max_profiles' => 10],
+            'agency_pro' => ['plan_type' => 'agency', 'max_profiles' => 50],
+            'enterprise' => ['plan_type' => 'enterprise', 'max_profiles' => 250],
+        ];
+
+        $settings = $workspace->settings ?? [];
+        $settings['billing_plan'] = $validated['plan'];
+        $settings['plan_type'] = $quotas[$validated['plan']]['plan_type'];
+        $settings['max_profiles'] = $quotas[$validated['plan']]['max_profiles'];
+        if (!empty($validated['billing_cycle'])) {
+            $settings['billing_cycle'] = $validated['billing_cycle'];
+        }
+        $settings['billing_updated_at'] = now()->toIso8601String();
+        $workspace->update(['settings' => $settings]);
+
+        return response()->json(['message' => 'Workspace plan updated.']);
+    }
+
+    // ==========================================
+    // SETTINGS & PROFILE
+    // ==========================================
+
+    public function updateWorkspaceSettings(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:80'],
+            'timezone' => ['required', 'timezone'],
+            'require_approval_default' => ['nullable', 'boolean'],
+        ]);
+
+        $workspace = app('current_workspace');
+        $settings = $workspace->settings ?? [];
+        $settings['require_approval_default'] = (bool) ($validated['require_approval_default'] ?? false);
+
+        $workspace->update([
+            'name' => trim($validated['name']),
+            'timezone' => $validated['timezone'],
+            'settings' => $settings,
+        ]);
+
+        return response()->json([
+            'message' => 'Workspace settings saved.',
+            'workspace_name' => $workspace->name,
+            'timezone' => $workspace->timezone,
+        ]);
+    }
+
+    public function updateProfileSettings(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:80'],
+            'email' => ['required', 'email', 'max:120', 'unique:users,email,' . $user->id],
+        ]);
+
+        $user->update([
+            'name' => trim($validated['name']),
+            'email' => strtolower(trim($validated['email'])),
+        ]);
+
+        return response()->json([
+            'message' => 'Profile updated.',
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+            ],
+        ]);
+    }
+
+    public function updatePassword(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $validated = $request->validate([
+            'current_password' => ['nullable', 'string'],
+            'new_password' => ['required', 'string', 'min:6', 'confirmed'],
+        ]);
+
+        if (!empty($user->password) && !Hash::check((string) ($validated['current_password'] ?? ''), $user->password)) {
+            return response()->json(['message' => 'Current password is incorrect.'], 422);
+        }
+
+        $user->update(['password' => Hash::make($validated['new_password'])]);
+
+        return response()->json(['message' => 'Password updated successfully.']);
+    }
+}
