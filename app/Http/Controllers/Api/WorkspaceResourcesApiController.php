@@ -454,18 +454,19 @@ class WorkspaceResourcesApiController extends Controller
     public function updatePassword(Request $request): JsonResponse
     {
         $user = $request->user();
+        $passwordInput = $request->has('new_password') ? 'new_password' : 'password';
         $validated = $request->validate([
             'current_password' => ['nullable', 'string'],
-            'new_password' => ['required', 'string', 'min:6', 'confirmed'],
+            $passwordInput => ['required', 'string', 'min:6', 'confirmed'],
         ]);
 
         if (!empty($user->password) && !Hash::check((string) ($validated['current_password'] ?? ''), $user->password)) {
             return response()->json(['message' => 'Current password is incorrect.'], 422);
         }
 
-        $user->update(['password' => Hash::make($validated['new_password'])]);
+        $user->update(['password' => Hash::make($validated[$passwordInput])]);
 
-        return response()->json(['message' => 'Password updated successfully.']);
+        return response()->json(['message' => 'Password saved successfully.']);
     }
 }
 

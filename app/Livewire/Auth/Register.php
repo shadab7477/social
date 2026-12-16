@@ -18,6 +18,8 @@ class Register extends Component
 {
     public string $name = '';
     public string $email = '';
+    public string $password = '';
+    public string $password_confirmation = '';
     public string $workspace_name = '';
     public string $timezone = 'UTC';
     public string $otpCode = '';
@@ -28,6 +30,7 @@ class Register extends Component
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['nullable', 'string', 'min:6', 'confirmed'],
             'workspace_name' => ['required', 'string', 'max:255'],
             'timezone' => ['required', 'string', 'max:64'],
         ];
@@ -54,6 +57,8 @@ class Register extends Component
             );
         } catch (\Throwable $e) {
             Log::warning("Failed sending signup OTP email to {$email}: " . $e->getMessage());
+            $this->addError('email', 'Unable to send verification email: ' . $e->getMessage());
+            return;
         }
 
         $this->otpSent = true;
@@ -86,7 +91,7 @@ class Register extends Component
         $user = User::create([
             'name' => $this->name,
             'email' => $email,
-            'password' => null,
+            'password' => !empty($this->password) ? Hash::make($this->password) : null,
             'email_verified_at' => now(),
             'timezone' => $this->timezone,
         ]);

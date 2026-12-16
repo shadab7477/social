@@ -89,6 +89,8 @@ class Login extends Component
             );
         } catch (\Throwable $e) {
             Log::warning("Failed sending login OTP email to {$email}: " . $e->getMessage());
+            $this->addError('email', 'Unable to send OTP email: ' . $e->getMessage());
+            return;
         }
 
         $this->otpSent = true;

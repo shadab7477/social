@@ -37,6 +37,23 @@
                 @error('workspace_name') <div class="invalid-feedback d-block small">{{ $message }}</div> @enderror
             </div>
 
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Create Password</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light text-muted"><i class="bi bi-lock"></i></span>
+                    <input type="password" class="form-control @error('password') is-invalid @enderror" wire:model="password" placeholder="Minimum 6 characters" required>
+                </div>
+                @error('password') <div class="invalid-feedback d-block small">{{ $message }}</div> @enderror
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Confirm Password</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light text-muted"><i class="bi bi-lock-fill"></i></span>
+                    <input type="password" class="form-control" wire:model="password_confirmation" placeholder="Re-enter password" required>
+                </div>
+            </div>
+
             <div class="mb-4">
                 <label class="form-label small fw-semibold">Primary Timezone</label>
                 <select class="form-select @error('timezone') is-invalid @enderror" wire:model="timezone">

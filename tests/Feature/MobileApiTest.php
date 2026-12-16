@@ -6,6 +6,7 @@ use App\Enums\SocialPlatform;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -65,6 +66,81 @@ class MobileApiTest extends TestCase
 
         // First token remains valid until revoked
         $this->withToken($token)->getJson('/api/v1/dashboard')->assertOk();
+    }
+
+    public function test_otp_signup_with_password_and_otp_login_and_password_creation(): void
+    {
+        // 1. Send Signup OTP (requires password creation + unique email)
+        $this->postJson('/api/v1/auth/register/send-otp', [
+            'name' => 'Zoya Khan',
+            'email' => 'zoya@agency.test',
+            'password' => 'ZoyaPass#2026',
+            'password_confirmation' => 'ZoyaPass#2026',
+            'workspace_name' => 'Zoya Digital',
+            'timezone' => 'Asia/Kolkata',
+        ])->assertOk();
+
+        $signupOtp = Cache::get('register_otp_zoya@agency.test');
+        $this->assertNotEmpty($signupOtp);
+
+        // Wrong OTP fails cleanly
+        $this->postJson('/api/v1/auth/register/verify-otp', [
+            'name' => 'Zoya Khan',
+            'email' => 'zoya@agency.test',
+            'password' => 'ZoyaPass#2026',
+            'password_confirmation' => 'ZoyaPass#2026',
+            'workspace_name' => 'Zoya Digital',
+            'otp_code' => '000000',
+        ])->assertStatus(422);
+
+        // Valid OTP creates user with password + workspace
+        $verified = $this->postJson('/api/v1/auth/register/verify-otp', [
+            'name' => 'Zoya Khan',
+            'email' => 'zoya@agency.test',
+            'password' => 'ZoyaPass#2026',
+            'password_confirmation' => 'ZoyaPass#2026',
+            'workspace_name' => 'Zoya Digital',
+            'otp_code' => (string) $signupOtp,
+            'timezone' => 'Asia/Kolkata',
+        ]);
+        $verified->assertCreated()
+            ->assertJsonPath('user.has_password', true)
+            ->assertJsonPath('workspace.name', 'Zoya Digital');
+
+        // User can immediately log in with the password they created
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'zoya@agency.test',
+            'password' => 'ZoyaPass#2026',
+        ])->assertOk();
+
+        // 2. Login with Email OTP
+        $this->postJson('/api/v1/auth/login/send-otp', [
+            'email' => 'zoya@agency.test',
+        ])->assertOk();
+
+        $loginOtp = Cache::get('auth_otp_zoya@agency.test');
+        $this->assertNotEmpty($loginOtp);
+
+        $otpLogin = $this->postJson('/api/v1/auth/login/verify-otp', [
+            'email' => 'zoya@agency.test',
+            'otp_code' => (string) $loginOtp,
+        ])->assertOk();
+
+        $token = $otpLogin->json('token');
+
+        // 3. Passwordless user can create password via /settings/password
+        $otpUser = User::where('email', 'zoya@agency.test')->firstOrFail();
+        $otpUser->update(['password' => null]);
+
+        $this->withToken($token)->putJson('/api/v1/settings/password', [
+            'new_password' => 'CreatedPass#789',
+            'new_password_confirmation' => 'CreatedPass#789',
+        ])->assertOk();
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'zoya@agency.test',
+            'password' => 'CreatedPass#789',
+        ])->assertOk();
     }
 
     public function test_mobile_api_covers_all_workspace_screens_without_static_fallbacks(): void

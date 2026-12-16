@@ -11,9 +11,13 @@ use App\Http\Controllers\Api\WorkspaceResourcesApiController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
-    // Public Direct Login & Direct Signup Endpoints
+    // Public Direct & OTP Auth Endpoints
     Route::post('/auth/login', [AuthApiController::class, 'login']);
+    Route::post('/auth/login/send-otp', [AuthApiController::class, 'sendLoginOtp']);
+    Route::post('/auth/login/verify-otp', [AuthApiController::class, 'verifyLoginOtp']);
     Route::post('/auth/register', [AuthApiController::class, 'register']);
+    Route::post('/auth/register/send-otp', [AuthApiController::class, 'sendRegisterOtp']);
+    Route::post('/auth/register/verify-otp', [AuthApiController::class, 'verifyRegisterOtp']);
     Route::get('/reports/{reportId}/download', [WorkspaceResourcesApiController::class, 'downloadReport'])
         ->name('api.reports.download')
         ->middleware('signed');
