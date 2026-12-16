@@ -14,6 +14,7 @@ use App\Services\Tenancy\WorkspaceManagerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -83,25 +84,31 @@ class AuthApiController extends Controller
 
         $timezone = $validated['timezone'] ?? 'Asia/Kolkata';
 
-        $user = User::create([
-            'name' => trim($validated['name']),
-            'email' => strtolower(trim($validated['email'])),
-            'password' => Hash::make($validated['password']),
-            'email_verified_at' => now(),
-            'timezone' => $timezone,
-        ]);
+        ApiToken::ensureTableExists();
 
-        $workspace = $workspaceManager->createWorkspace(
-            $user,
-            trim($validated['workspace_name']),
-            $timezone
-        );
+        [$user, $workspace, $issued] = DB::transaction(function () use ($validated, $timezone, $workspaceManager) {
+            $user = User::create([
+                'name' => trim($validated['name']),
+                'email' => strtolower(trim($validated['email'])),
+                'password' => Hash::make($validated['password']),
+                'email_verified_at' => now(),
+                'timezone' => $timezone,
+            ]);
 
-        $issued = ApiToken::issue(
-            $user,
-            $workspace,
-            $validated['device_name'] ?? 'SocialHubPost Mobile'
-        );
+            $workspace = $workspaceManager->createWorkspace(
+                $user,
+                trim($validated['workspace_name']),
+                $timezone
+            );
+
+            $issued = ApiToken::issue(
+                $user,
+                $workspace,
+                $validated['device_name'] ?? 'SocialHubPost Mobile'
+            );
+
+            return [$user, $workspace, $issued];
+        });
 
         return response()->json([
             'token' => $issued['plain_text_token'],
@@ -307,25 +314,31 @@ class AuthApiController extends Controller
 
         $timezone = $validated['timezone'] ?? 'Asia/Kolkata';
 
-        $user = User::create([
-            'name' => trim($validated['name']),
-            'email' => $email,
-            'password' => Hash::make($validated['password']),
-            'email_verified_at' => now(),
-            'timezone' => $timezone,
-        ]);
+        ApiToken::ensureTableExists();
 
-        $workspace = $workspaceManager->createWorkspace(
-            $user,
-            trim($validated['workspace_name']),
-            $timezone
-        );
+        [$user, $workspace, $issued] = DB::transaction(function () use ($validated, $email, $timezone, $workspaceManager) {
+            $user = User::create([
+                'name' => trim($validated['name']),
+                'email' => $email,
+                'password' => Hash::make($validated['password']),
+                'email_verified_at' => now(),
+                'timezone' => $timezone,
+            ]);
 
-        $issued = ApiToken::issue(
-            $user,
-            $workspace,
-            $validated['device_name'] ?? 'SocialHubPost Mobile'
-        );
+            $workspace = $workspaceManager->createWorkspace(
+                $user,
+                trim($validated['workspace_name']),
+                $timezone
+            );
+
+            $issued = ApiToken::issue(
+                $user,
+                $workspace,
+                $validated['device_name'] ?? 'SocialHubPost Mobile'
+            );
+
+            return [$user, $workspace, $issued];
+        });
 
         return response()->json([
             'token' => $issued['plain_text_token'],

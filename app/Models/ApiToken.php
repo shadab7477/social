@@ -4,10 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class ApiToken extends Model
 {
+    protected static bool $tableReady = false;
+
     protected $fillable = [
         'user_id',
         'workspace_id',
@@ -35,6 +39,30 @@ class ApiToken extends Model
         return $this->belongsTo(Workspace::class);
     }
 
+    public static function ensureTableExists(): void
+    {
+        if (static::$tableReady) {
+            return;
+        }
+
+        if (!Schema::hasTable('api_tokens')) {
+            Schema::create('api_tokens', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+                $table->foreignId('workspace_id')->nullable()->constrained()->nullOnDelete();
+                $table->string('name')->default('mobile-app');
+                $table->string('token', 64)->unique();
+                $table->timestamp('last_used_at')->nullable();
+                $table->timestamp('expires_at')->nullable();
+                $table->timestamps();
+
+                $table->index(['user_id', 'workspace_id']);
+            });
+        }
+
+        static::$tableReady = true;
+    }
+
     /**
      * Issue a new hashed API token and return both the record and plain secret.
      *
@@ -42,6 +70,7 @@ class ApiToken extends Model
      */
     public static function issue(User $user, ?Workspace $workspace = null, string $name = 'mobile-app', int $ttlDays = 90): array
     {
+        static::ensureTableExists();
         $plain = Str::random(64);
 
         $record = static::create([
@@ -66,6 +95,8 @@ class ApiToken extends Model
         if ($raw === '') {
             return null;
         }
+
+        static::ensureTableExists();
 
         $record = static::with(['user', 'workspace'])
             ->where('token', hash('sha256', $raw))
