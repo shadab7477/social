@@ -136,3 +136,4 @@ class InboxApiController extends Controller
         ]);
     }
 }
+

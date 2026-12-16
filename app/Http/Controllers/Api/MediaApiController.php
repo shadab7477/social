@@ -129,3 +129,4 @@ class MediaApiController extends Controller
         return response()->json(['message' => 'Media asset deleted.']);
     }
 }
+

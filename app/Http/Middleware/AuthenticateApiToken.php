@@ -71,3 +71,4 @@ class AuthenticateApiToken
         return $next($request);
     }
 }
+

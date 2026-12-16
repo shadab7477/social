@@ -82,3 +82,4 @@ class ApiToken extends Model
         return $record;
     }
 }
+

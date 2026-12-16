@@ -247,3 +247,4 @@ class AnalyticsApiController extends Controller
         ];
     }
 }
+
