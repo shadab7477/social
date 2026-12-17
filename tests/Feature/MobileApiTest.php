@@ -143,6 +143,40 @@ class MobileApiTest extends TestCase
         ])->assertOk();
     }
 
+    public function test_passwordless_otp_signup_and_otp_login_without_password(): void
+    {
+        $this->postJson('/api/v1/auth/register/send-otp', [
+            'name' => 'Kabir Mehta',
+            'email' => 'kabir@otpstudio.test',
+            'workspace_name' => 'Kabir Media',
+            'timezone' => 'Asia/Kolkata',
+        ])->assertOk();
+
+        $signupOtp = Cache::get('register_otp_kabir@otpstudio.test');
+        $this->assertNotEmpty($signupOtp);
+
+        $verified = $this->postJson('/api/v1/auth/register/verify-otp', [
+            'name' => 'Kabir Mehta',
+            'email' => 'kabir@otpstudio.test',
+            'workspace_name' => 'Kabir Media',
+            'otp_code' => (string) $signupOtp,
+            'timezone' => 'Asia/Kolkata',
+        ]);
+        $verified->assertCreated()
+            ->assertJsonPath('user.has_password', false)
+            ->assertJsonPath('workspace.name', 'Kabir Media');
+
+        $this->postJson('/api/v1/auth/login/send-otp', [
+            'email' => 'kabir@otpstudio.test',
+        ])->assertOk();
+
+        $loginOtp = Cache::get('auth_otp_kabir@otpstudio.test');
+        $this->postJson('/api/v1/auth/login/verify-otp', [
+            'email' => 'kabir@otpstudio.test',
+            'otp_code' => (string) $loginOtp,
+        ])->assertOk()->assertJsonPath('workspace.name', 'Kabir Media');
+    }
+
     public function test_mobile_api_covers_all_workspace_screens_without_static_fallbacks(): void
     {
         Storage::fake('public');
@@ -222,8 +256,13 @@ class MobileApiTest extends TestCase
             'action' => 'submit_approval',
             'scheduled_at' => now()->addDays(2)->toIso8601String(),
             'media_asset_ids' => [$assetId],
+            'variant_settings' => [
+                $profileId => ['post_type' => 'feed', 'title' => 'Tasting Promo'],
+            ],
         ]);
         $postRes->assertCreated();
+        $createdVariantId = $postRes->json('post.variants.0.id');
+        $this->assertEquals('Tasting Promo', \App\Models\PostVariant::find($createdVariantId)?->platform_settings['title'] ?? null);
 
         $approvals = $this->withToken($token)->getJson('/api/v1/approvals?status=pending')
             ->assertOk()
@@ -293,6 +332,40 @@ class MobileApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('kpis.connected_profiles', 1)
             ->assertJsonPath('kpis.clients', 1);
+
+        // 6. Automations CRUD
+        $autoRes = $this->withToken($token)->postJson('/api/v1/automations', [
+            'name' => 'Weekly Blog RSS',
+            'type' => 'rss_feed',
+            'source_url' => 'https://socialhubpost.com/rss.xml',
+            'target_profile_id' => $profileId,
+        ])->assertCreated();
+        $ruleId = $autoRes->json('automation.id');
+
+        $this->withToken($token)->getJson('/api/v1/automations')
+            ->assertOk()
+            ->assertJsonCount(1, 'automations')
+            ->assertJsonPath('stats.active_rules', 1);
+
+        $this->withToken($token)->patchJson("/api/v1/automations/{$ruleId}/toggle")
+            ->assertOk()
+            ->assertJsonPath('automation.is_active', false);
+
+        $this->withToken($token)->deleteJson("/api/v1/automations/{$ruleId}")
+            ->assertOk();
+
+        $this->withToken($token)->getJson('/api/v1/automations')
+            ->assertOk()
+            ->assertJsonCount(0, 'automations');
+
+        // 7. Automatic stale-profile analytics sync helper (first open syncs, repeat open skips within window)
+        $targetProfiles = \App\Models\SocialProfile::with('connection')->where('id', $profileId)->get();
+        $firstSync = \App\Jobs\Analytics\SyncProfileAnalyticsJob::syncStaleProfiles($targetProfiles, 120, true);
+        $this->assertSame(1, $firstSync);
+        $this->assertDatabaseHas('analytics_sync_logs', ['social_profile_id' => $profileId]);
+
+        $secondSync = \App\Jobs\Analytics\SyncProfileAnalyticsJob::syncStaleProfiles($targetProfiles, 120, true);
+        $this->assertSame(0, $secondSync);
     }
 }
 

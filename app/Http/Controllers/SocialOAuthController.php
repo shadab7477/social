@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ConnectionStatus;
 use App\Enums\SocialPlatform;
+use App\Jobs\Analytics\SyncProfileAnalyticsJob;
 use App\Models\OAuthTransaction;
 use App\Models\SocialConnection;
 use App\Models\SocialProfile;
@@ -213,9 +214,10 @@ class SocialOAuthController extends Controller
             // 9. Client Connect Flow: Automatically import profiles into client workspace
             if ($isClientConnect) {
                 $importedCount = 0;
+                $importedProfiles = [];
                 foreach ($discoveredProfiles as $profileDto) {
                     $pData = is_array($profileDto) ? $profileDto : $profileDto->toArray();
-                    SocialProfile::upsertRestoringTrashed(
+                    $importedProfiles[] = SocialProfile::upsertRestoringTrashed(
                         $transaction->workspace_id,
                         (string) $pData['platform'],
                         (string) $pData['profileId'],
@@ -235,6 +237,8 @@ class SocialOAuthController extends Controller
                     );
                     $importedCount++;
                 }
+
+                SyncProfileAnalyticsJob::syncStaleProfiles($importedProfiles, 0);
 
                 $clientUuid = session('client_connect_uuid') ?? $transaction->workspace?->uuid;
                 session()->forget(['client_connect_uuid', 'client_connect_state', 'client_connect_workspace_id']);

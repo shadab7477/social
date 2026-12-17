@@ -58,6 +58,7 @@ class SocialAccountApiController extends Controller
                 'is_active' => (bool) $p->is_active,
                 'is_assisted' => $p->isAssistedChannel(),
                 'subtype_label' => $p->channelSubtypeLabel(),
+                'boards' => $p->metadata['boards'] ?? [],
                 'health' => $p->connection?->status?->label() ?? 'Connected',
                 'last_sync_at' => $p->connection?->last_sync_at?->toIso8601String(),
             ])->values(),

@@ -86,9 +86,11 @@ class LinkedInPublishingService implements SocialProviderInterface, PublishingPr
                             retriable: false
                         );
                     }
+                    $videoTitle = trim((string) ($payload->platformSettings['title'] ?? ''))
+                        ?: \Illuminate\Support\Str::limit($payload->caption ?: 'Video', 80);
                     $postData['content'] = [
                         'media' => [
-                            'title' => \Illuminate\Support\Str::limit($payload->caption ?: 'Video', 80),
+                            'title' => $videoTitle,
                             'id' => $videoUrn,
                         ],
                     ];

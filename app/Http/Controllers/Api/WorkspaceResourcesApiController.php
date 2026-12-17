@@ -7,11 +7,13 @@ use App\Enums\PostStatus;
 use App\Enums\ReportFormat;
 use App\Enums\WorkspaceRole;
 use App\Http\Controllers\Controller;
+use App\Jobs\Analytics\SyncProfileAnalyticsJob;
 use App\Models\Approval;
 use App\Models\Client;
 use App\Models\MediaAsset;
 use App\Models\Post;
 use App\Models\Report;
+use App\Models\ReportConfig;
 use App\Models\SocialProfile;
 use App\Models\UsageRecord;
 use App\Models\WorkspaceInvitation;
@@ -26,6 +28,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 
 class WorkspaceResourcesApiController extends Controller
 {
@@ -274,6 +277,13 @@ class WorkspaceResourcesApiController extends Controller
         ]);
 
         $workspace = app('current_workspace');
+        $clientId = $validated['client_id'] ?? null;
+        $syncProfiles = SocialProfile::with('connection')
+            ->where('is_active', true)
+            ->when($clientId, fn ($q) => $q->where('client_id', (int) $clientId))
+            ->get();
+        SyncProfileAnalyticsJob::syncStaleProfiles($syncProfiles);
+
         $report = $reportService->createReport(
             $request->user(),
             trim($validated['title']),
@@ -467,6 +477,153 @@ class WorkspaceResourcesApiController extends Controller
         $user->update(['password' => Hash::make($validated[$passwordInput])]);
 
         return response()->json(['message' => 'Password saved successfully.']);
+    }
+
+    // ==========================================
+    // AUTOMATIONS
+    // ==========================================
+
+    public function automations(): JsonResponse
+    {
+        $workspace = app('current_workspace');
+        $rules = array_values($workspace?->settings['automations'] ?? []);
+        $profiles = SocialProfile::where('is_active', true)->orderBy('name')->get(['id', 'name', 'platform']);
+
+        $scheduledCount = Post::where('status', PostStatus::SCHEDULED)->count();
+        $publishedCount = Post::where('status', PostStatus::PUBLISHED)->count();
+        $reportSchedulesCount = ReportConfig::where('is_active', true)->count();
+
+        $dailyActivity = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $day = now()->subDays($i);
+            $dailyActivity[] = [
+                'label' => $day->format('M d'),
+                'published' => Post::where('status', PostStatus::PUBLISHED)->whereDate('created_at', $day->toDateString())->count(),
+                'scheduled' => Post::where('status', PostStatus::SCHEDULED)->whereDate('scheduled_at', $day->toDateString())->count(),
+            ];
+        }
+
+        $profileMap = $profiles->keyBy('id');
+        $serializedRules = array_map(function (array $rule) use ($profileMap) {
+            $targetId = isset($rule['target_profile_id']) ? (int) $rule['target_profile_id'] : null;
+            $targetProfile = $targetId ? $profileMap->get($targetId) : null;
+
+            return [
+                'id' => (string) ($rule['id'] ?? ''),
+                'name' => (string) ($rule['name'] ?? 'Untitled Rule'),
+                'type' => (string) ($rule['type'] ?? 'rss_feed'),
+                'source_url' => $rule['source_url'] ?? null,
+                'target_profile_id' => $targetId,
+                'target_profile_name' => $targetProfile?->name,
+                'is_active' => (bool) ($rule['is_active'] ?? true),
+                'created_at' => $rule['created_at'] ?? null,
+            ];
+        }, $rules);
+
+        return response()->json([
+            'automations' => $serializedRules,
+            'profiles' => $profiles->map(fn (SocialProfile $p) => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'platform' => $p->platform->value,
+                'platform_label' => $p->platform->label(),
+            ])->values(),
+            'stats' => [
+                'scheduled' => $scheduledCount,
+                'published' => $publishedCount,
+                'report_schedules' => $reportSchedulesCount,
+                'active_rules' => collect($serializedRules)->where('is_active', true)->count(),
+            ],
+            'daily_activity' => $dailyActivity,
+        ]);
+    }
+
+    public function storeAutomation(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:80'],
+            'type' => ['required', 'in:rss_feed,evergreen_queue,auto_analytics'],
+            'source_url' => ['nullable', 'url', 'max:255'],
+            'target_profile_id' => ['nullable', 'integer'],
+        ]);
+
+        $workspace = app('current_workspace');
+        $settings = $workspace->settings ?? [];
+        $automations = array_values($settings['automations'] ?? []);
+
+        $targetProfileId = null;
+        if (!empty($validated['target_profile_id'])) {
+            $profile = SocialProfile::where('id', (int) $validated['target_profile_id'])->first();
+            $targetProfileId = $profile?->id;
+        }
+
+        $newRule = [
+            'id' => (string) Str::uuid(),
+            'name' => trim($validated['name']),
+            'type' => $validated['type'],
+            'source_url' => $validated['source_url'] ?? null,
+            'target_profile_id' => $targetProfileId,
+            'is_active' => true,
+            'created_at' => now()->toDateTimeString(),
+        ];
+
+        $automations[] = $newRule;
+        $settings['automations'] = $automations;
+        $workspace->update(['settings' => $settings]);
+
+        return response()->json([
+            'message' => 'Automation workflow created and enabled.',
+            'automation' => $newRule,
+        ], 201);
+    }
+
+    public function toggleAutomation(string $ruleId): JsonResponse
+    {
+        $workspace = app('current_workspace');
+        $settings = $workspace->settings ?? [];
+        $automations = array_values($settings['automations'] ?? []);
+
+        $updated = null;
+        foreach ($automations as &$rule) {
+            if (($rule['id'] ?? '') === $ruleId) {
+                $rule['is_active'] = !((bool) ($rule['is_active'] ?? true));
+                $updated = $rule;
+                break;
+            }
+        }
+        unset($rule);
+
+        if (!$updated) {
+            return response()->json(['message' => 'Automation workflow not found.'], 404);
+        }
+
+        $settings['automations'] = $automations;
+        $workspace->update(['settings' => $settings]);
+
+        return response()->json([
+            'message' => $updated['is_active'] ? 'Automation enabled.' : 'Automation paused.',
+            'automation' => $updated,
+        ]);
+    }
+
+    public function destroyAutomation(string $ruleId): JsonResponse
+    {
+        $workspace = app('current_workspace');
+        $settings = $workspace->settings ?? [];
+        $automations = array_values($settings['automations'] ?? []);
+        $filtered = array_values(array_filter(
+            $automations,
+            fn (array $r) => ($r['id'] ?? '') !== $ruleId
+        ));
+
+        if (count($filtered) === count($automations)) {
+            return response()->json(['message' => 'Automation workflow not found.'], 404);
+        }
+
+        $settings['automations'] = $filtered;
+        $workspace->update(['settings' => $settings]);
+
+        return response()->json(['message' => 'Automation removed.']);
     }
 }
 

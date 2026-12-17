@@ -88,11 +88,18 @@ class MediaApiController extends Controller
             'message' => 'Media uploaded successfully.',
             'asset' => [
                 'id' => $asset->id,
+                'folder_id' => $asset->folder_id,
                 'file_name' => $asset->file_name,
                 'media_type' => $asset->media_type,
+                'mime_type' => $asset->mime_type,
+                'file_size' => (int) $asset->file_size,
                 'human_size' => $asset->humanFileSize(),
-                'public_url' => $asset->public_url,
+                'width' => $asset->width,
+                'height' => $asset->height,
                 'aspect_ratio' => $asset->aspect_ratio,
+                'public_url' => $asset->public_url,
+                'thumbnail_url' => $asset->thumbnail_url,
+                'created_at' => $asset->created_at?->toIso8601String(),
             ],
         ], 201);
     }

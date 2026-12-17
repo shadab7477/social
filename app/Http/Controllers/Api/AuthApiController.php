@@ -246,14 +246,14 @@ class AuthApiController extends Controller
     }
 
     /**
-     * Validate signup payload (with password creation) and send 6-digit email OTP.
+     * Validate signup payload (password optional for passwordless OTP flow) and send 6-digit email OTP.
      */
     public function sendRegisterOtp(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'password' => ['nullable', 'string', 'min:6', 'confirmed'],
             'workspace_name' => ['required', 'string', 'min:2', 'max:120'],
             'timezone' => ['nullable', 'string', 'timezone', 'max:64'],
         ]);
@@ -287,14 +287,14 @@ class AuthApiController extends Controller
     }
 
     /**
-     * Verify signup OTP, create account with password & workspace, and issue Bearer token.
+     * Verify signup OTP, create account & workspace (with or without password), and issue Bearer token.
      */
     public function verifyRegisterOtp(Request $request, WorkspaceManagerService $workspaceManager): JsonResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'password' => ['nullable', 'string', 'min:6', 'confirmed'],
             'workspace_name' => ['required', 'string', 'min:2', 'max:120'],
             'otp_code' => ['required', 'string', 'digits:6'],
             'timezone' => ['nullable', 'string', 'timezone', 'max:64'],
@@ -320,7 +320,7 @@ class AuthApiController extends Controller
             $user = User::create([
                 'name' => trim($validated['name']),
                 'email' => $email,
-                'password' => Hash::make($validated['password']),
+                'password' => !empty($validated['password']) ? Hash::make($validated['password']) : null,
                 'email_verified_at' => now(),
                 'timezone' => $timezone,
             ]);

@@ -109,7 +109,7 @@ class SuperAdminPanelTest extends TestCase
      */
     public function test_super_admin_finora_overview_charts_and_csv_export(): void
     {
-        $admin = User::factory()->create(['is_super_admin' => true, 'name' => 'Shadab Khan']);
+        $admin = User::factory()->create(['is_super_admin' => true, 'name' => 'Alex Carter']);
         $workspaceManager = app(WorkspaceManagerService::class);
         $workspace = $workspaceManager->createWorkspace($admin, 'Finora Test Agency');
 
@@ -153,7 +153,7 @@ class SuperAdminPanelTest extends TestCase
         app()->instance('current_workspace', $workspace);
 
         Livewire::test(AdminDashboard::class)
-            ->assertSee('Welcome back, Shadab!')
+            ->assertSee('Welcome back, Alex!')
             ->assertSee('Platform Master Control Panel')
             ->assertSee('Publishing Overviews')
             ->assertSee('Platform Channels')

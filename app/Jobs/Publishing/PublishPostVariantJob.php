@@ -61,7 +61,7 @@ class PublishPostVariantJob implements ShouldQueue
             return;
         }
 
-        // Prepare Payload
+        // Prepare Payload (preserve exact positional alignment with $mediaUrls)
         $mediaUrls = $variant->mediaAssets->pluck('public_url')->toArray();
         $mediaPaths = $variant->mediaAssets->map(function ($asset) {
             try {
@@ -75,7 +75,7 @@ class PublishPostVariantJob implements ShouldQueue
                 // Fallback to public URL
             }
             return null;
-        })->filter()->values()->toArray();
+        })->values()->toArray();
 
         $payload = new PublishingPayloadDTO(
             caption: $variant->getEffectiveCaption(),

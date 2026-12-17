@@ -41,7 +41,10 @@ class AnalyticsDashboard extends Component
     public function mount(): void
     {
         // Select first active profile by default if available
-        $firstProfile = SocialProfile::where('is_active', true)->first();
+        $allProfiles = SocialProfile::with('connection')->where('is_active', true)->orderBy('name')->get();
+        SyncProfileAnalyticsJob::syncStaleProfiles($allProfiles);
+
+        $firstProfile = $allProfiles->first();
         if ($firstProfile) {
             $this->selectedProfileId = $firstProfile->id;
         } else {
@@ -53,6 +56,12 @@ class AnalyticsDashboard extends Component
     {
         $this->selectedProfileId = $profileId;
         $this->viewMode = $profileId ? 'profile' : 'overview';
+        if ($profileId) {
+            $prof = SocialProfile::with('connection')->find($profileId);
+            if ($prof) {
+                SyncProfileAnalyticsJob::syncStaleProfiles([$prof]);
+            }
+        }
         $this->dispatch('analytics-updated');
     }
 

@@ -22,7 +22,7 @@ class Login extends Component
     public string $email = '';
     public string $password = '';
     public string $otpCode = '';
-    public string $loginMode = 'password'; // 'password' or 'otp'
+    public string $loginMode = 'otp'; // 'otp' default, 'password' available for demo reviewer
     public bool $showPassword = false;
     public bool $otpSent = false;
     public bool $remember = true;

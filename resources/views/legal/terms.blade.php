@@ -49,7 +49,7 @@
                 <p>For questions or notices regarding these Terms, please contact:</p>
                 <div class="p-3 bg-light rounded-3 border my-3">
                     <strong>SocialHubPost Legal & Compliance Team</strong><br>
-                    <strong>Email:</strong> <code>techshad04@gmail.com</code> (or <code>support@socialhubpost.com</code>)<br>
+                    <strong>Email:</strong> <code>support@socialhubpost.com</code><br>
                     <strong>Website:</strong> <a href="https://socialhubpost.com">https://socialhubpost.com</a>
                 </div>
             </div>

@@ -289,6 +289,12 @@
                                             </select>
                                         </div>
 
+                                        <!-- Explicit Video Description Override -->
+                                        <div class="col-12">
+                                            <label class="form-label small fw-bold text-dark mb-1">Video Description <span class="text-muted fw-normal">(Optional — defaults to Step 2 Caption)</span></label>
+                                            <textarea class="form-control bg-white" wire:model="platformSettings.{{ $profile->id }}.description" rows="3" placeholder="Write YouTube video description, timestamps, links... (leaves Step 2 caption if blank)"></textarea>
+                                        </div>
+
                                         <!-- Custom Thumbnail -->
                                         <div class="col-12">
                                             <label class="form-label small fw-bold text-dark mb-1">Custom Video Thumbnail (Optional)</label>
@@ -367,6 +373,32 @@
                                             </button>
                                         </div>
                                     </div>
+                                    @if (in_array(($settings['post_type'] ?? 'feed'), ['feed', 'reel'], true))
+                                        <div class="row g-2 mt-2">
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-semibold mb-1">Video Title (For Videos / Reels)</label>
+                                                <input type="text" class="form-control form-control-sm bg-white" wire:model="platformSettings.{{ $profile->id }}.title" maxlength="150" placeholder="Optional video title...">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-semibold mb-1">Video Thumbnail (Optional)</label>
+                                                @if (!empty($settings['thumbnail_url']))
+                                                    <div class="d-flex align-items-center gap-2 p-1 bg-white border rounded-3">
+                                                        <img src="{{ $settings['thumbnail_url'] }}" class="rounded" style="width: 48px; height: 28px; object-fit: cover;">
+                                                        <span class="small text-success flex-grow-1">Attached</span>
+                                                        <button type="button" wire:click="removeThumbnail({{ $profile->id }})" class="btn btn-xs btn-outline-danger rounded-pill px-2">Remove</button>
+                                                    </div>
+                                                @else
+                                                    <div class="d-flex gap-2">
+                                                        <label class="btn btn-xs btn-dark rounded-pill px-3 mb-0 cursor-pointer">
+                                                            <i class="bi bi-upload me-1"></i> Upload
+                                                            <input type="file" wire:model="directThumbnailUploads.{{ $profile->id }}" class="d-none" accept="image/*">
+                                                        </label>
+                                                        <button type="button" wire:click="openThumbnailModal({{ $profile->id }})" class="btn btn-xs btn-white bg-white border rounded-pill px-3">Library</button>
+                                                    </div>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    @endif
                                 @elseif ($pVal === 'instagram')
                                     <label class="form-label small fw-bold text-dark mb-2">Choose Instagram Format</label>
                                     <div class="row g-2 mb-2">
@@ -393,9 +425,26 @@
                                         </div>
                                     </div>
                                     @if(($settings['post_type'] ?? 'feed') === 'reel')
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" id="igShareFeed{{ $profile->id }}" wire:model="platformSettings.{{ $profile->id }}.share_to_feed" checked>
-                                            <label class="form-check-label small" for="igShareFeed{{ $profile->id }}">Also share Reel to main Feed</label>
+                                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 pt-2 border-top">
+                                            <div class="form-check mb-0">
+                                                <input class="form-check-input" type="checkbox" id="igShareFeed{{ $profile->id }}" wire:model="platformSettings.{{ $profile->id }}.share_to_feed" checked>
+                                                <label class="form-check-label small" for="igShareFeed{{ $profile->id }}">Also share Reel to main Feed</label>
+                                            </div>
+                                            @if (!empty($settings['thumbnail_url']))
+                                                <div class="d-flex align-items-center gap-2 bg-white px-2 py-1 border rounded-pill">
+                                                    <img src="{{ $settings['thumbnail_url'] }}" class="rounded-circle" style="width: 24px; height: 24px; object-fit: cover;">
+                                                    <span class="small text-success fw-semibold">Reel Cover Set</span>
+                                                    <button type="button" wire:click="removeThumbnail({{ $profile->id }})" class="btn btn-xs text-danger p-0 ms-1">&times;</button>
+                                                </div>
+                                            @else
+                                                <div class="d-flex gap-2">
+                                                    <label class="btn btn-xs btn-dark rounded-pill px-3 mb-0 cursor-pointer">
+                                                        <i class="bi bi-upload me-1"></i> Reel Cover
+                                                        <input type="file" wire:model="directThumbnailUploads.{{ $profile->id }}" class="d-none" accept="image/*">
+                                                    </label>
+                                                    <button type="button" wire:click="openThumbnailModal({{ $profile->id }})" class="btn btn-xs btn-white bg-white border rounded-pill px-3">Library</button>
+                                                </div>
+                                            @endif
                                         </div>
                                     @endif
                                 @elseif ($pVal === 'pinterest')
@@ -437,6 +486,34 @@
                                                 <option value="SHOP">Buy / Shop</option>
                                                 <option value="SIGN_UP">Sign Up</option>
                                             </select>
+                                        </div>
+                                    </div>
+                                @elseif ($pVal === 'linkedin')
+                                    <div class="row g-2">
+                                        <div class="col-12">
+                                            <label class="form-label small fw-bold text-dark mb-1">Video / Media Title (Optional)</label>
+                                            <input type="text" class="form-control bg-white" wire:model="platformSettings.{{ $profile->id }}.title" maxlength="150" placeholder="Optional media title for LinkedIn video/article...">
+                                        </div>
+                                    </div>
+                                @elseif ($pVal === 'tiktok')
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-bold text-dark mb-1">TikTok Privacy</label>
+                                            <select class="form-select bg-white" wire:model="platformSettings.{{ $profile->id }}.privacy_level">
+                                                <option value="PUBLIC_TO_EVERYONE">Public to Everyone</option>
+                                                <option value="MUTUAL_FOLLOW_FRIENDS">Friends (Mutual Followers)</option>
+                                                <option value="SELF_ONLY">Private (Only Me)</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6 d-flex flex-wrap align-items-center gap-3 pt-md-4">
+                                            <div class="form-check mb-0">
+                                                <input class="form-check-input" type="checkbox" id="ttNoComment{{ $profile->id }}" wire:model="platformSettings.{{ $profile->id }}.disable_comment">
+                                                <label class="form-check-label small" for="ttNoComment{{ $profile->id }}">Disable Comments</label>
+                                            </div>
+                                            <div class="form-check mb-0">
+                                                <input class="form-check-input" type="checkbox" id="ttNoDuet{{ $profile->id }}" wire:model="platformSettings.{{ $profile->id }}.disable_duet">
+                                                <label class="form-check-label small" for="ttNoDuet{{ $profile->id }}">Disable Duet</label>
+                                            </div>
                                         </div>
                                     </div>
                                 @else
@@ -816,11 +893,11 @@
                             <div class="row g-3">
                                 @foreach ($availableThumbnails as $tAsset)
                                     <div class="col-md-3 col-sm-4 col-6">
-                                        <div wire:click="selectThumbnailAsset({{ $selectingThumbnailForProfileId }}, '{{ $tAsset->public_url }}')" 
+                                        <div wire:click="selectThumbnailAsset({{ (int) $selectingThumbnailForProfileId }}, {{ \Illuminate\Support\Js::from($tAsset->public_url) }})"
                                              class="border rounded-3 overflow-hidden cursor-pointer shadow-xs position-relative hover-shadow transition" style="cursor: pointer; height: 110px;">
-                                            <img src="{{ $tAsset->public_url }}" class="w-100 h-100 object-fit-cover" alt="{{ $tAsset->original_name }}">
+                                            <img src="{{ $tAsset->public_url }}" class="w-100 h-100 object-fit-cover" alt="{{ $tAsset->file_name }}">
                                             <div class="position-absolute bottom-0 start-0 end-0 bg-dark bg-opacity-75 text-white p-1 text-truncate small" style="font-size: 0.7rem;">
-                                                {{ $tAsset->original_name }}
+                                                {{ $tAsset->file_name }}
                                             </div>
                                         </div>
                                     </div>

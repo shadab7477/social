@@ -330,4 +330,66 @@ class LinkedInYouTubeGoogleBusinessIntegrationTest extends TestCase
         $this->assertTrue($result->success);
         $this->assertStringContainsString('localPosts/', $result->providerPostId);
     }
+
+    public function test_youtube_live_upload_selects_video_over_attached_image_and_uploads_thumbnail(): void
+    {
+        Cache::flush();
+        config(['services.youtube.live_publishing' => true]);
+
+        $connection = SocialConnection::create([
+            'workspace_id' => $this->workspace->id,
+            'platform' => SocialPlatform::YOUTUBE,
+            'account_id' => 'yt_live_1',
+            'account_name' => 'Live YT Studio',
+            'access_token' => 'yt_live_token',
+            'token_expires_at' => now()->addHour(),
+            'scopes' => ['https://www.googleapis.com/auth/youtube.upload'],
+        ]);
+
+        $profile = SocialProfile::create([
+            'workspace_id' => $this->workspace->id,
+            'connection_id' => $connection->id,
+            'platform' => SocialPlatform::YOUTUBE,
+            'profile_id' => 'UC_live_123',
+            'name' => 'Live YT Studio',
+            'access_token' => 'yt_live_token',
+            'capabilities' => ['supports_video' => true],
+            'is_active' => true,
+            'publishing_enabled' => true,
+        ]);
+
+        Http::fake([
+            'https://www.googleapis.com/upload/youtube/v3/videos*' => Http::response('', 200, [
+                'Location' => 'https://upload.youtube.com/session/abc123',
+            ]),
+            'https://cdn.example.com/demo.mp4' => Http::response('FAKE_VIDEO_BYTES', 200),
+            'https://cdn.example.com/cover.jpg' => Http::response('FAKE_JPG_BYTES', 200),
+            'https://upload.youtube.com/session/abc123' => Http::response(['id' => 'yt_vid_999'], 200),
+            'https://www.googleapis.com/upload/youtube/v3/thumbnails/set*' => Http::response(['items' => [['default' => ['url' => 'ok']]]], 200),
+        ]);
+
+        $publishingService = app(YouTubePublishingService::class);
+        // Intentionally put cover image FIRST and video SECOND in mediaUrls to verify smart extraction!
+        $payload = new PublishingPayloadDTO(
+            caption: 'Fallback caption text',
+            mediaUrls: [
+                'https://cdn.example.com/cover.jpg',
+                'https://cdn.example.com/demo.mp4',
+            ],
+            platformSettings: [
+                'post_type' => 'video',
+                'title' => 'Real Tutorial Video',
+                'description' => 'Full video description with links',
+                'privacy_status' => 'unlisted',
+                'tags' => 'laravel,reactnative',
+            ]
+        );
+
+        $result = $publishingService->publish($profile, $payload);
+        $this->assertTrue($result->success, $result->errorMessage ?? '');
+        $this->assertEquals('yt_vid_999', $result->providerPostId);
+
+        Http::assertSent(fn ($req) => str_contains($req->url(), '/videos?') && ($req['snippet']['title'] ?? '') === 'Real Tutorial Video' && ($req['snippet']['description'] ?? '') === 'Full video description with links' && ($req['status']['privacyStatus'] ?? '') === 'unlisted');
+        Http::assertSent(fn ($req) => str_contains($req->url(), 'thumbnails/set?videoId=yt_vid_999&uploadType=media'));
+    }
 }

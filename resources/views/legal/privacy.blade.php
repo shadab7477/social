@@ -75,7 +75,7 @@
                 <p>For any privacy, compliance, or security inquiries regarding SocialHubPost, please contact our Data Protection and Compliance Team:</p>
                 <div class="p-3 bg-light rounded-3 border my-3">
                     <strong>SocialHubPost Compliance Team</strong><br>
-                    <strong>Email:</strong> <code>techshad04@gmail.com</code> (or <code>support@socialhubpost.com</code>)<br>
+                    <strong>Email:</strong> <code>support@socialhubpost.com</code><br>
                     <strong>Website:</strong> <a href="https://socialhubpost.com">https://socialhubpost.com</a><br>
                     <strong>Address:</strong> India
                 </div>

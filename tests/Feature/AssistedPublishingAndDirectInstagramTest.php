@@ -208,12 +208,12 @@ class AssistedPublishingAndDirectInstagramTest extends TestCase
         // 1. Public Client Connect submits a Personal Facebook Profile
         $res = $this->post(route('client-connect.assisted-facebook', ['uuid' => $this->workspace->uuid]), [
             'subtype' => 'profile',
-            'name' => 'Shadab Khan Personal',
-            'target_url' => 'https://www.facebook.com/shadab.khan',
+            'name' => 'Alex Carter Personal',
+            'target_url' => 'https://www.facebook.com/alex.carter',
         ]);
         $res->assertRedirect(route('client-connect.success', ['uuid' => $this->workspace->uuid]));
 
-        $profile = SocialProfile::withoutGlobalScopes()->where('name', 'Shadab Khan Personal')->first();
+        $profile = SocialProfile::withoutGlobalScopes()->where('name', 'Alex Carter Personal')->first();
         $this->assertNotNull($profile);
         $this->assertEquals('Personal Profile', $profile->channelSubtypeLabel());
 

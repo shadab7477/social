@@ -30,6 +30,8 @@ class AnalyticsApiController extends Controller
         $selectedProfile = $profileId ? $allProfiles->firstWhere('id', (int) $profileId) : null;
         $targetProfiles = $selectedProfile ? collect([$selectedProfile]) : $allProfiles;
 
+        SyncProfileAnalyticsJob::syncStaleProfiles($targetProfiles);
+
         $curr = $this->aggregateSnapshots($targetProfiles, $startDate, $endDate);
         $prev = $this->aggregateSnapshots($targetProfiles, $prevStartDate, $prevEndDate);
 

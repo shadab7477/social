@@ -506,5 +506,43 @@ class FacebookAndInstagramIntegrationTest extends TestCase
             ->call('loginWithPassword')
             ->assertRedirect(route('dashboard'));
     }
+
+    public function test_instagram_supports_story_and_reel_cover_with_share_to_feed_flag(): void
+    {
+        Http::fake([
+            'https://graph.facebook.com/v20.0/ig_user_777/media' => Http::sequence()
+                ->push(['id' => 'ig_story_cont_1'], 200)
+                ->push(['id' => 'ig_reel_cont_2'], 200),
+            'https://graph.facebook.com/v20.0/ig_story_cont_1*' => Http::response(['status_code' => 'FINISHED'], 200),
+            'https://graph.facebook.com/v20.0/ig_reel_cont_2*' => Http::response(['status_code' => 'FINISHED'], 200),
+            'https://graph.facebook.com/v20.0/ig_user_777/media_publish' => Http::sequence()
+                ->push(['id' => 'ig_story_pub_1'], 200)
+                ->push(['id' => 'ig_reel_pub_2'], 200),
+            'https://graph.facebook.com/v20.0/ig_story_pub_1*' => Http::response(['id' => 'ig_story_pub_1', 'permalink' => 'https://www.instagram.com/stories/test/1/'], 200),
+            'https://graph.facebook.com/v20.0/ig_reel_pub_2*' => Http::response(['id' => 'ig_reel_pub_2', 'permalink' => 'https://www.instagram.com/reel/2/'], 200),
+        ]);
+
+        $service = app(InstagramPublishingService::class);
+
+        $storyResult = $service->publish($this->instagramProfile, new PublishingPayloadDTO(
+            caption: '24h Story',
+            mediaUrls: ['https://cdn.socialpilotx.com/story.jpg'],
+            platformSettings: ['post_type' => 'story']
+        ));
+        $this->assertTrue($storyResult->success);
+        Http::assertSent(fn ($req) => str_contains($req->url(), '/ig_user_777/media') && ($req['media_type'] ?? '') === 'STORIES');
+
+        $reelResult = $service->publish($this->instagramProfile, new PublishingPayloadDTO(
+            caption: 'Reel without feed grid',
+            mediaUrls: ['https://cdn.socialpilotx.com/reel.mp4'],
+            platformSettings: [
+                'post_type' => 'reel',
+                'share_to_feed' => false,
+                'thumbnail_url' => 'https://cdn.socialpilotx.com/reel-cover.jpg',
+            ]
+        ));
+        $this->assertTrue($reelResult->success);
+        Http::assertSent(fn ($req) => str_contains($req->url(), '/ig_user_777/media') && ($req['media_type'] ?? '') === 'REELS' && ($req['share_to_feed'] ?? true) === false && ($req['cover_url'] ?? '') === 'https://cdn.socialpilotx.com/reel-cover.jpg');
+    }
 }
 

@@ -17,6 +17,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class SyncProfileAnalyticsJob implements ShouldQueue
@@ -24,6 +25,56 @@ class SyncProfileAnalyticsJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $timeout = 120;
+
+    /**
+     * Automatically sync profiles that have never been synced or whose last sync
+     * is older than $staleMinutes, using a short cooldown lock to prevent API storms.
+     */
+    public static function syncStaleProfiles(iterable $profiles, int $staleMinutes = 120, bool $forceInTests = false): int
+    {
+        if (app()->environment('testing') && !$forceInTests) {
+            return 0;
+        }
+
+        $syncedCount = 0;
+        $startDate = now()->subDays(90)->toDateString();
+        $endDate = now()->toDateString();
+
+        foreach ($profiles as $profile) {
+            if (!$profile instanceof SocialProfile || !$profile->is_active) {
+                continue;
+            }
+
+            $connection = $profile->relationLoaded('connection') ? $profile->connection : $profile->connection()->first();
+            if (!$connection || !$connection->isPublishable()) {
+                continue;
+            }
+
+            if ($staleMinutes > 0) {
+                $lastLog = AnalyticsSyncLog::where('social_profile_id', $profile->id)
+                    ->latest('synced_at')
+                    ->first();
+
+                if ($lastLog?->synced_at && $lastLog->synced_at->gte(now()->subMinutes($staleMinutes))) {
+                    continue;
+                }
+
+                // Cooldown lock prevents repeated synchronous API calls if a provider recently errored
+                if (!Cache::add("analytics_autosync_cooldown_{$profile->id}", true, now()->addMinutes(10))) {
+                    continue;
+                }
+            }
+
+            try {
+                self::dispatchSync($profile->id, $startDate, $endDate);
+                $syncedCount++;
+            } catch (\Throwable $e) {
+                Log::warning("Auto analytics sync skipped for profile {$profile->id}: " . $e->getMessage());
+            }
+        }
+
+        return $syncedCount;
+    }
 
     public function __construct(
         public int $profileId,

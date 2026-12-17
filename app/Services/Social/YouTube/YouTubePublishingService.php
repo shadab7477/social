@@ -52,7 +52,7 @@ class YouTubePublishingService implements SocialProviderInterface, PublishingPro
             );
         }
 
-        // 2. Validate video presence
+        // 2. Locate first video asset and optional image thumbnail from attached media
         if (empty($payload->mediaUrls)) {
             return new PublishingResultDTO(
                 success: false,
@@ -62,8 +62,33 @@ class YouTubePublishingService implements SocialProviderInterface, PublishingPro
             );
         }
 
-        $videoUrl = $payload->mediaUrls[0];
-        $videoPath = $payload->mediaPaths[0] ?? null;
+        $videoUrl = null;
+        $videoPath = null;
+        $fallbackImageThumbUrl = null;
+        $fallbackImageThumbPath = null;
+
+        foreach (array_values($payload->mediaUrls) as $idx => $url) {
+            $path = $payload->mediaPaths[$idx] ?? null;
+            if ($this->isVideoMedia($url, $path)) {
+                if ($videoUrl === null) {
+                    $videoUrl = $url;
+                    $videoPath = $path;
+                }
+            } elseif ($fallbackImageThumbUrl === null && !empty($url)) {
+                $fallbackImageThumbUrl = $url;
+                $fallbackImageThumbPath = $path;
+            }
+        }
+
+        if (empty($videoUrl)) {
+            return new PublishingResultDTO(
+                success: false,
+                errorMessage: "YouTube requires a video file (MP4, MOV, WebM). Please attach a video (use Thumbnail field for your cover image).",
+                errorCode: 'VIDEO_REQUIRED',
+                retriable: false
+            );
+        }
+
         $isShorts = in_array($payload->platformSettings['post_type'] ?? '', ['shorts', 'short'], true);
 
         // Testing / Mock simulation
@@ -114,9 +139,10 @@ class YouTubePublishingService implements SocialProviderInterface, PublishingPro
                 $title = Str::limit($title . ' #Shorts', 100, '');
             }
 
-            $description = $payload->platformSettings['description'] ?? $payload->caption;
+            $customDesc = trim((string) ($payload->platformSettings['description'] ?? ''));
+            $description = $customDesc !== '' ? $customDesc : trim((string) $payload->caption);
             if ($isShorts && !str_contains(strtolower($description), '#shorts')) {
-                $description .= "\n\n#Shorts";
+                $description = trim($description . "\n\n#Shorts");
             }
 
             $privacy = $payload->platformSettings['privacy_status'] ?? 'public';
@@ -223,14 +249,18 @@ class YouTubePublishingService implements SocialProviderInterface, PublishingPro
 
                 $this->quotaTracker->recordUsage($profile->workspace_id);
 
-                // Step 3: Optional Custom Thumbnail Upload (if provided)
-                $thumbnailUrl = $payload->platformSettings['thumbnail_url'] ?? null;
+                // Step 3: Custom Thumbnail Upload (explicit thumbnail_url OR attached image fallback)
+                $thumbnailUrl = trim((string) ($payload->platformSettings['thumbnail_url'] ?? '')) ?: $fallbackImageThumbUrl;
+                $thumbnailWarning = null;
                 if (!empty($thumbnailUrl) && !empty($videoId)) {
                     try {
                         $thumbBytes = null;
                         $thumbMime = 'image/jpeg';
-                        if (preg_match('#/storage(?:-media)?/(.+)$#', $thumbnailUrl, $m)) {
-                            $relPath = urldecode($m[1]);
+                        if (empty($payload->platformSettings['thumbnail_url']) && $fallbackImageThumbPath && is_file($fallbackImageThumbPath)) {
+                            $thumbBytes = @file_get_contents($fallbackImageThumbPath);
+                            $thumbMime = @mime_content_type($fallbackImageThumbPath) ?: 'image/jpeg';
+                        } elseif (preg_match('#/storage(?:-media)?/(.+)$#', $thumbnailUrl, $m)) {
+                            $relPath = urldecode(strtok($m[1], '?') ?: $m[1]);
                             if (\Illuminate\Support\Facades\Storage::disk('public')->exists($relPath)) {
                                 $thumbBytes = \Illuminate\Support\Facades\Storage::disk('public')->get($relPath);
                                 $thumbMime = \Illuminate\Support\Facades\Storage::disk('public')->mimeType($relPath) ?: 'image/jpeg';
@@ -240,22 +270,33 @@ class YouTubePublishingService implements SocialProviderInterface, PublishingPro
                             $thumbBytes = Http::timeout(30)->get($thumbnailUrl)->body();
                         }
                         if (!empty($thumbBytes)) {
+                            // YouTube thumbnails/set enforces 2MB binary limit
+                            if (strlen($thumbBytes) > 1900000) {
+                                [$thumbBytes, $thumbMime] = $this->compressThumbnailToLimit($thumbBytes, $thumbMime);
+                            }
+
                             $thumbRes = Http::withToken($accessToken)
                                 ->withBody($thumbBytes, $thumbMime)
-                                ->post("https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId={$videoId}");
+                                ->post("https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId={$videoId}&uploadType=media");
 
                             if (!$thumbRes->successful()) {
-                                Log::warning("YouTube custom thumbnail upload non-fatal warning: " . $thumbRes->body());
+                                $thumbnailWarning = $thumbRes->json('error.message') ?? $thumbRes->body();
+                                Log::warning("YouTube custom thumbnail upload non-fatal warning: " . $thumbnailWarning);
                             }
                         }
                     } catch (\Exception $thumbEx) {
-                        Log::warning("YouTube thumbnail exception: " . $thumbEx->getMessage());
+                        $thumbnailWarning = $thumbEx->getMessage();
+                        Log::warning("YouTube thumbnail exception: " . $thumbnailWarning);
                     }
                 }
 
-                $postUrl = $isShorts 
-                    ? "https://www.youtube.com/shorts/{$videoId}" 
+                $postUrl = $isShorts
+                    ? "https://www.youtube.com/shorts/{$videoId}"
                     : "https://www.youtube.com/watch?v={$videoId}";
+
+                if ($thumbnailWarning) {
+                    $data['thumbnail_warning'] = $thumbnailWarning;
+                }
 
                 return new PublishingResultDTO(
                     success: true,
@@ -291,5 +332,41 @@ class YouTubePublishingService implements SocialProviderInterface, PublishingPro
             providerPostId: $providerPostId,
             postUrl: "https://www.youtube.com/watch?v={$providerPostId}"
         );
+    }
+
+    protected function isVideoMedia(string $url, ?string $localPath = null): bool
+    {
+        $candidate = strtolower((string) (parse_url($localPath ?: $url, PHP_URL_PATH) ?: $url));
+        if (preg_match('/\.(mp4|mov|webm|m4v|avi|mkv|mpeg|mpg)$/i', $candidate)) {
+            return true;
+        }
+        if ($localPath && is_file($localPath)) {
+            $mime = @mime_content_type($localPath) ?: '';
+            return str_starts_with($mime, 'video/');
+        }
+        return false;
+    }
+
+    protected function compressThumbnailToLimit(string $bytes, string $mime): array
+    {
+        if (!function_exists('imagecreatefromstring') || !function_exists('imagejpeg')) {
+            return [$bytes, $mime];
+        }
+        $img = @imagecreatefromstring($bytes);
+        if (!$img) {
+            return [$bytes, $mime];
+        }
+
+        foreach ([85, 72, 58, 45] as $quality) {
+            ob_start();
+            imagejpeg($img, null, $quality);
+            $encoded = ob_get_clean();
+            if ($encoded !== false && strlen($encoded) <= 1900000) {
+                imagedestroy($img);
+                return [$encoded, 'image/jpeg'];
+            }
+        }
+        imagedestroy($img);
+        return [$bytes, $mime];
     }
 }

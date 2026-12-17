@@ -456,7 +456,7 @@
 
                             <div class="mb-3">
                                 <label class="form-label small fw-semibold">{{ $assistedSubtype === 'group' ? 'Group Name' : 'Profile Name' }}</label>
-                                <input type="text" class="form-control @error('assistedName') is-invalid @enderror" wire:model="assistedName" placeholder="{{ $assistedSubtype === 'group' ? 'e.g. Freelancers India Community' : 'e.g. Shadab Khan (Personal)' }}" required>
+                                <input type="text" class="form-control @error('assistedName') is-invalid @enderror" wire:model="assistedName" placeholder="{{ $assistedSubtype === 'group' ? 'e.g. Freelancers India Community' : 'e.g. Alex Carter (Personal)' }}" required>
                                 @error('assistedName') <div class="invalid-feedback small">{{ $message }}</div> @enderror
                             </div>
 

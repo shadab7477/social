@@ -44,6 +44,7 @@ class InstagramPublishingService implements SocialProviderInterface, PublishingP
         $igUserId = $profile->profile_id;
         $mediaUrls = array_values(array_filter($payload->mediaUrls));
         $mediaCount = count($mediaUrls);
+        $postType = $payload->platformSettings['post_type'] ?? 'feed';
 
         // Instagram Graph API strictly requires at least 1 image or video
         if ($mediaCount === 0) {
@@ -51,6 +52,26 @@ class InstagramPublishingService implements SocialProviderInterface, PublishingP
         }
 
         try {
+            // Workflow 0: Instagram Story (Image or Video)
+            if ($postType === 'story') {
+                return $this->publishStoryPost($igUserId, $token, $mediaUrls[0]);
+            }
+
+            // Explicit Reel validation
+            if ($postType === 'reel') {
+                $videoUrl = null;
+                foreach ($mediaUrls as $u) {
+                    if ($this->isVideoUrl($u)) {
+                        $videoUrl = $u;
+                        break;
+                    }
+                }
+                if (!$videoUrl) {
+                    return PublishingResultDTO::failed("Instagram Reel requires an uploaded video file.", 'ERR_VIDEO_REQUIRED', false);
+                }
+                return $this->publishReelPost($igUserId, $token, $videoUrl, $payload);
+            }
+
             // Workflow A: Carousel Post (> 1 media items)
             if ($mediaCount > 1) {
                 return $this->publishCarouselPost($igUserId, $token, $mediaUrls, $payload);
@@ -100,18 +121,57 @@ class InstagramPublishingService implements SocialProviderInterface, PublishingP
     }
 
     /**
+     * Step 1 -> Step 2 -> Step 3 Workflow for Instagram Stories (Image or Video).
+     */
+    protected function publishStoryPost(string $igUserId, string $token, string $mediaUrl): PublishingResultDTO
+    {
+        $isVideo = $this->isVideoUrl($mediaUrl);
+        $params = ['media_type' => 'STORIES'];
+        if ($isVideo) {
+            $params['video_url'] = $mediaUrl;
+        } else {
+            $params['image_url'] = $mediaUrl;
+        }
+
+        $containerResponse = Http::withToken($token)
+            ->post("{$this->activeGraphBase}/{$igUserId}/media", $params);
+
+        if (!$containerResponse->successful()) {
+            return $this->formatError($containerResponse, "Failed to create Instagram Story container");
+        }
+
+        $creationId = (string) $containerResponse->json('id');
+        if (!$this->pollContainerStatus($creationId, $token, $isVideo ? 10 : 6, $isVideo ? 3 : 2)) {
+            return PublishingResultDTO::failed("Instagram Story processing timed out.", 'ERR_TIMEOUT', true);
+        }
+
+        return $this->publishContainer($igUserId, $token, $creationId);
+    }
+
+    /**
      * Step 1 -> Step 2 -> Step 3 Workflow for Instagram Reels.
      */
     protected function publishReelPost(string $igUserId, string $token, string $videoUrl, PublishingPayloadDTO $payload): PublishingResultDTO
     {
+        $shareToFeed = array_key_exists('share_to_feed', $payload->platformSettings)
+            ? (bool) $payload->platformSettings['share_to_feed']
+            : true;
+
+        $params = [
+            'media_type' => 'REELS',
+            'video_url' => $videoUrl,
+            'caption' => $payload->caption,
+            'share_to_feed' => $shareToFeed,
+        ];
+
+        $coverUrl = trim((string) ($payload->platformSettings['cover_image_url'] ?? $payload->platformSettings['thumbnail_url'] ?? ''));
+        if ($coverUrl !== '') {
+            $params['cover_url'] = $coverUrl;
+        }
+
         // 1. Create Reels Container
         $containerResponse = Http::withToken($token)
-            ->post("{$this->activeGraphBase}/{$igUserId}/media", [
-                'media_type' => 'REELS',
-                'video_url' => $videoUrl,
-                'caption' => $payload->caption,
-                'share_to_feed' => true,
-            ]);
+            ->post("{$this->activeGraphBase}/{$igUserId}/media", $params);
 
         if (!$containerResponse->successful()) {
             return $this->formatError($containerResponse, "Failed to create Instagram Reel container");
@@ -281,8 +341,8 @@ class InstagramPublishingService implements SocialProviderInterface, PublishingP
 
     protected function isVideoUrl(string $url): bool
     {
-        $cleanUrl = strtolower(strtok($url, '?'));
-        return str_ends_with($cleanUrl, '.mp4') || str_ends_with($cleanUrl, '.mov');
+        $cleanUrl = strtolower((string) (strtok($url, '?') ?: $url));
+        return (bool) preg_match('/\.(mp4|mov|m4v|webm|mkv|avi)$/i', $cleanUrl);
     }
 }
 

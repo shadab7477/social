@@ -178,7 +178,7 @@ class ContentComposerTest extends TestCase
             'workspace_id' => $this->workspace->id,
             'platform' => SocialPlatform::YOUTUBE,
             'account_id' => 'yt_acc_1',
-            'account_name' => 'Shadab Khan YT',
+            'account_name' => 'Alex Carter YT',
             'access_token' => 'mock_yt_token',
             'scopes' => ['https://www.googleapis.com/auth/youtube.upload'],
         ]);
@@ -188,7 +188,7 @@ class ContentComposerTest extends TestCase
             'connection_id' => $ytConnection->id,
             'platform' => 'youtube',
             'profile_id' => 'yt_ch_1',
-            'name' => 'Shadab Khan (YouTube Channel)',
+            'name' => 'Alex Carter (YouTube Channel)',
             'capabilities' => ['supports_video' => true],
             'publishing_enabled' => true,
         ]);
@@ -225,6 +225,60 @@ class ContentComposerTest extends TestCase
         $this->assertEquals('short', $variant->platform_settings['post_type'] ?? null);
         $this->assertEquals('My Test Short', $variant->platform_settings['title'] ?? null);
         $this->assertEquals('public', $variant->platform_settings['privacy_status'] ?? null);
+    }
+
+    public function test_step3_navigation_initializes_youtube_description_and_thumbnail(): void
+    {
+        $ytConnection = SocialConnection::create([
+            'workspace_id' => $this->workspace->id,
+            'platform' => SocialPlatform::YOUTUBE,
+            'account_id' => 'yt_acc_2',
+            'account_name' => 'Creator Channel',
+            'access_token' => 'mock_yt_token',
+            'scopes' => ['https://www.googleapis.com/auth/youtube.upload'],
+        ]);
+
+        $ytProfile = SocialProfile::create([
+            'workspace_id' => $this->workspace->id,
+            'connection_id' => $ytConnection->id,
+            'platform' => 'youtube',
+            'profile_id' => 'yt_ch_2',
+            'name' => 'Creator YT',
+            'capabilities' => ['supports_video' => true],
+            'publishing_enabled' => true,
+        ]);
+
+        $videoAsset = MediaAsset::create([
+            'workspace_id' => $this->workspace->id,
+            'uploader_id' => $this->user->id,
+            'file_name' => 'full_video.mp4',
+            'storage_path' => 'workspaces/1/media/full_video.mp4',
+            'disk' => 'public',
+            'mime_type' => 'video/mp4',
+            'file_size' => 4096000,
+            'media_type' => 'video',
+            'width' => 1920,
+            'height' => 1080,
+            'aspect_ratio' => '16:9',
+            'public_url' => 'https://cdn.socialpilotx.com/full_video.mp4',
+        ]);
+
+        Livewire::test(PostComposer::class)
+            ->set('selectedProfileIds', [$ytProfile->id])
+            ->set('baseCaption', "First line title\nDetailed description for YouTube.")
+            ->set('selectedMediaAssetIds', [$videoAsset->id])
+            ->call('goToStep', 3)
+            ->assertSet("platformSettings.{$ytProfile->id}.post_type", 'video')
+            ->assertSet("platformSettings.{$ytProfile->id}.title", 'First line title')
+            ->set("platformSettings.{$ytProfile->id}.description", 'Custom full SEO YouTube description')
+            ->call('selectThumbnailAsset', $ytProfile->id, 'https://cdn.socialpilotx.com/thumb.jpg')
+            ->call('savePost', 'draft')
+            ->assertHasNoErrors();
+
+        $variant = PostVariant::where('social_profile_id', $ytProfile->id)->first();
+        $this->assertNotNull($variant);
+        $this->assertEquals('Custom full SEO YouTube description', $variant->platform_settings['description'] ?? null);
+        $this->assertEquals('https://cdn.socialpilotx.com/thumb.jpg', $variant->platform_settings['thumbnail_url'] ?? null);
     }
 }
 

@@ -198,20 +198,35 @@ class FacebookPublishingService implements SocialProviderInterface, PublishingPr
      */
     protected function publishVideoPost(string $pageId, string $token, string $videoUrl, PublishingPayloadDTO $payload, ?string $videoPath = null): PublishingResultDTO
     {
+        $videoTitle = trim((string) ($payload->platformSettings['title'] ?? ''));
+        $params = ['description' => $payload->caption];
+        if ($videoTitle !== '') {
+            $params['title'] = $videoTitle;
+        }
+
         if ($videoPath && is_file($videoPath)) {
-            $response = Http::withToken($token)
+            $request = Http::withToken($token)
                 ->timeout(180)
-                ->attach('source', fopen($videoPath, 'r'), basename($videoPath))
-                ->post("https://graph.facebook.com/{$this->graphVersion}/{$pageId}/videos", [
-                    'description' => $payload->caption,
-                ]);
+                ->attach('source', fopen($videoPath, 'r'), basename($videoPath));
+
+            $thumbUrl = trim((string) ($payload->platformSettings['thumbnail_url'] ?? ''));
+            if ($thumbUrl !== '' && preg_match('#/storage(?:-media)?/(.+)$#', $thumbUrl, $m)) {
+                $relPath = urldecode(strtok($m[1], '?') ?: $m[1]);
+                if (\Illuminate\Support\Facades\Storage::disk('public')->exists($relPath)) {
+                    $request = $request->attach(
+                        'thumb',
+                        \Illuminate\Support\Facades\Storage::disk('public')->get($relPath),
+                        basename($relPath)
+                    );
+                }
+            }
+
+            $response = $request->post("https://graph.facebook.com/{$this->graphVersion}/{$pageId}/videos", $params);
         } else {
+            $params['file_url'] = $videoUrl;
             $response = Http::withToken($token)
                 ->timeout(120)
-                ->post("https://graph.facebook.com/{$this->graphVersion}/{$pageId}/videos", [
-                    'file_url' => $videoUrl,
-                    'description' => $payload->caption,
-                ]);
+                ->post("https://graph.facebook.com/{$this->graphVersion}/{$pageId}/videos", $params);
         }
 
         return $this->handlePostResponse($response, $pageId);
@@ -390,8 +405,8 @@ class FacebookPublishingService implements SocialProviderInterface, PublishingPr
 
     protected function isVideoUrl(string $url): bool
     {
-        $cleanUrl = strtolower(strtok($url, '?'));
-        return str_ends_with($cleanUrl, '.mp4') || str_ends_with($cleanUrl, '.mov') || str_ends_with($cleanUrl, '.webm');
+        $cleanUrl = strtolower((string) (strtok($url, '?') ?: $url));
+        return (bool) preg_match('/\.(mp4|mov|m4v|webm|mkv|avi)$/i', $cleanUrl);
     }
 }
 

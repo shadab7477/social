@@ -98,12 +98,25 @@ class PostApiController extends Controller
             'media_asset_ids' => ['nullable', 'array'],
             'media_asset_ids.*' => ['integer'],
             'variant_captions' => ['nullable', 'array'],
+            'variant_settings' => ['nullable', 'array'],
         ]);
 
         // Ensure all selected profiles belong to the active workspace
-        $validProfileIds = SocialProfile::whereIn('id', $validated['profile_ids'])->pluck('id')->all();
+        $validProfiles = SocialProfile::whereIn('id', $validated['profile_ids'])->get();
+        $validProfileIds = $validProfiles->pluck('id')->all();
         if (empty($validProfileIds)) {
             return response()->json(['message' => 'Selected profiles were not found in this workspace.'], 422);
+        }
+
+        $variantSettings = $validated['variant_settings'] ?? [];
+        $variantCaptions = $validated['variant_captions'] ?? [];
+        foreach ($validProfiles as $prof) {
+            $plat = $prof->platform instanceof \App\Enums\SocialPlatform ? $prof->platform->value : (string) $prof->platform;
+            if ($plat === 'youtube' && empty(trim((string) ($variantSettings[$prof->id]['title'] ?? '')))) {
+                $effCaption = trim((string) ($variantCaptions[$prof->id] ?? $validated['base_caption']));
+                $firstLine = trim(strtok($effCaption, "\r\n") ?: '');
+                $variantSettings[$prof->id]['title'] = mb_substr($firstLine ?: ($validated['title'] ?? 'New YouTube Video'), 0, 100);
+            }
         }
 
         $action = $validated['action'];
@@ -125,7 +138,8 @@ class PostApiController extends Controller
             'timezone' => $workspace->timezone ?: 'Asia/Kolkata',
             'requires_approval' => $action === 'submit_approval',
             'media_asset_ids' => $validated['media_asset_ids'] ?? [],
-            'variant_captions' => $validated['variant_captions'] ?? [],
+            'variant_captions' => $variantCaptions,
+            'variant_settings' => $variantSettings,
         ]);
 
         if ($action === 'submit_approval') {
@@ -264,13 +278,40 @@ class PostApiController extends Controller
             ? Carbon::parse((string) $request->query('to'))->endOfDay()
             : now()->endOfMonth();
 
-        $variants = PostVariant::whereHas('post', fn ($q) => $q->where('workspace_id', $workspace->id))
+        $clientId = $request->query('client_id');
+        $platform = (string) $request->query('platform', '');
+        $status = (string) $request->query('status', '');
+
+        $query = PostVariant::whereHas('post', function ($q) use ($workspace, $clientId) {
+            $q->where('workspace_id', $workspace->id);
+            if (!empty($clientId)) {
+                $q->where('client_id', (int) $clientId);
+            }
+        })
             ->where(function ($q) use ($start, $end) {
                 $q->whereBetween('scheduled_at', [$start, $end])
-                    ->orWhereBetween('published_at', [$start, $end]);
-            })
+                    ->orWhereBetween('published_at', [$start, $end])
+                    ->orWhere(function ($sub) use ($start, $end) {
+                        $sub->whereNull('scheduled_at')
+                            ->whereNull('published_at')
+                            ->whereBetween('created_at', [$start, $end]);
+                    });
+            });
+
+        if ($platform !== '') {
+            $query->whereHas('socialProfile', fn ($q) => $q->where('platform', $platform));
+        }
+
+        if ($status !== '' && $status !== 'all') {
+            $statusEnum = PostStatus::tryFrom($status);
+            if ($statusEnum) {
+                $query->where('status', $statusEnum);
+            }
+        }
+
+        $variants = $query
             ->with(['post.client', 'socialProfile', 'mediaAssets'])
-            ->orderByRaw('COALESCE(scheduled_at, published_at) ASC')
+            ->orderByRaw('COALESCE(scheduled_at, published_at, created_at) ASC')
             ->get()
             ->map(fn (PostVariant $v) => $this->serializeVariant($v))
             ->values();
@@ -316,6 +357,7 @@ class PostApiController extends Controller
             'status_label' => $variant->status->label(),
             'scheduled_at' => $variant->scheduled_at?->toIso8601String(),
             'published_at' => $variant->published_at?->toIso8601String(),
+            'created_at' => $variant->created_at?->toIso8601String(),
             'error_message' => $variant->error_message,
             'external_post_url' => $variant->external_post_url,
             'client_name' => $variant->post?->client?->name,

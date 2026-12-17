@@ -4,6 +4,7 @@ namespace App\Livewire\SocialAccounts;
 
 use App\Enums\ConnectionStatus;
 use App\Enums\SocialPlatform;
+use App\Jobs\Analytics\SyncProfileAnalyticsJob;
 use App\Models\Client;
 use App\Models\SocialConnection;
 use App\Models\SocialProfile;
@@ -69,11 +70,12 @@ class AccountManager extends Component
             $selectedIds = array_map('strval', $this->selectedProfileIds);
             $clientId = $this->assignClientId ? (int) $this->assignClientId : null;
             $importedCount = 0;
+            $importedProfiles = [];
 
             foreach ($this->discoveredProfiles as $item) {
                 $profileId = (string) ($item['profileId'] ?? '');
                 if ($profileId !== '' && in_array($profileId, $selectedIds, true)) {
-                    SocialProfile::upsertRestoringTrashed(
+                    $importedProfiles[] = SocialProfile::upsertRestoringTrashed(
                         $workspace->id,
                         (string) $item['platform'],
                         $profileId,
@@ -95,6 +97,8 @@ class AccountManager extends Component
                     $importedCount++;
                 }
             }
+
+            SyncProfileAnalyticsJob::syncStaleProfiles($importedProfiles, 0);
 
             // Clean up session
             session()->forget(['pending_discovered_profiles', 'pending_connection_id']);

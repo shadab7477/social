@@ -119,6 +119,11 @@ class PostComposer extends Component
                 session()->flash('error', 'Please select at least one social account first.');
                 return;
             }
+            if ($step >= 3) {
+                foreach ($this->selectedProfileIds as $pid) {
+                    $this->ensurePlatformSettingsInitialized((int) $pid);
+                }
+            }
             $this->currentStep = $step;
         }
     }
@@ -172,10 +177,13 @@ class PostComposer extends Component
             $this->customCaptions[$profileId] = $this->baseCaption;
 
             $profile = SocialProfile::find($profileId);
-            if ($profile && $profile->platform === 'youtube' && !isset($this->platformSettings[$profileId])) {
+            $plat = $profile?->platform instanceof SocialPlatform ? $profile->platform->value : (string) ($profile?->platform ?? '');
+            if ($plat === 'youtube' && !isset($this->platformSettings[$profileId])) {
                 $firstLine = strtok($this->baseCaption, "\r\n");
                 $this->platformSettings[$profileId] = [
+                    'post_type' => 'video',
                     'title' => mb_substr($firstLine ?: '', 0, 100),
+                    'description' => '',
                     'privacy_status' => 'public',
                     'category_id' => '22',
                     'tags' => '',
@@ -199,9 +207,11 @@ class PostComposer extends Component
         ]);
 
         if ($file && $profileId) {
-            $path = $file->store('thumbnails', 'public');
-            $url = asset('storage/' . ltrim($path, '/'));
-            $this->selectThumbnailAsset((int) $profileId, $url);
+            $workspace = app('current_workspace');
+            $uploader = auth()->user();
+            $storageService = app(\App\Services\Media\MediaStorageService::class);
+            $asset = $storageService->storeUploadedFile($file, $workspace, $uploader);
+            $this->selectThumbnailAsset((int) $profileId, $asset->public_url);
             unset($this->directThumbnailUploads[$profileId]);
         }
     }
@@ -215,9 +225,11 @@ class PostComposer extends Component
         $targetProfileId = $this->selectingThumbnailForProfileId ?: (is_numeric($this->activeTab) ? (int) $this->activeTab : null);
 
         if ($this->directThumbnailUpload && $targetProfileId) {
-            $path = $this->directThumbnailUpload->store('thumbnails', 'public');
-            $url = asset('storage/' . ltrim($path, '/'));
-            $this->selectThumbnailAsset($targetProfileId, $url);
+            $workspace = app('current_workspace');
+            $uploader = auth()->user();
+            $storageService = app(\App\Services\Media\MediaStorageService::class);
+            $asset = $storageService->storeUploadedFile($this->directThumbnailUpload, $workspace, $uploader);
+            $this->selectThumbnailAsset($targetProfileId, $asset->public_url);
             $this->directThumbnailUpload = null;
         }
     }
@@ -259,6 +271,7 @@ class PostComposer extends Component
             $this->platformSettings[$profileId] = array_merge([
                 'post_type' => 'video',
                 'title' => mb_substr($firstLine ?: 'New YouTube Video', 0, 100),
+                'description' => '',
                 'privacy_status' => 'public',
                 'category_id' => '22',
                 'tags' => '',
@@ -269,15 +282,19 @@ class PostComposer extends Component
             $this->platformSettings[$profileId] = array_merge([
                 'post_type' => 'feed',
                 'share_to_feed' => true,
+                'thumbnail_url' => '',
                 'cover_image_url' => '',
             ], $this->platformSettings[$profileId] ?? []);
         } elseif ($plat === 'facebook') {
             $this->platformSettings[$profileId] = array_merge([
                 'post_type' => 'feed',
+                'title' => '',
+                'thumbnail_url' => '',
             ], $this->platformSettings[$profileId] ?? []);
         } elseif ($plat === 'linkedin') {
             $this->platformSettings[$profileId] = array_merge([
                 'post_type' => 'post',
+                'title' => '',
             ], $this->platformSettings[$profileId] ?? []);
         } elseif ($plat === 'pinterest') {
             $boards = $profile->metadata['boards'] ?? [];
@@ -285,6 +302,20 @@ class PostComposer extends Component
                 'post_type' => 'pin',
                 'title' => mb_substr($firstLine ?: '', 0, 100),
                 'board_id' => $boards[0]['id'] ?? '',
+            ], $this->platformSettings[$profileId] ?? []);
+        } elseif ($plat === 'tiktok') {
+            $this->platformSettings[$profileId] = array_merge([
+                'post_type' => 'video',
+                'privacy_level' => 'PUBLIC_TO_EVERYONE',
+                'disable_comment' => false,
+                'disable_duet' => false,
+                'disable_stitch' => false,
+            ], $this->platformSettings[$profileId] ?? []);
+        } elseif ($plat === 'google_business') {
+            $this->platformSettings[$profileId] = array_merge([
+                'post_type' => 'post',
+                'topic_type' => 'STANDARD',
+                'action_type' => 'LEARN_MORE',
             ], $this->platformSettings[$profileId] ?? []);
         }
     }
@@ -346,30 +377,49 @@ class PostComposer extends Component
         }
 
         $profiles = SocialProfile::whereIn('id', $this->selectedProfileIds)->get();
+        $selectedAssets = MediaAsset::whereIn('id', $this->selectedMediaAssetIds)->get();
+        $hasVideo = $selectedAssets->contains(fn (MediaAsset $a) => $a->media_type === 'video');
 
         foreach ($profiles as $profile) {
             $plat = $profile->platform instanceof SocialPlatform ? $profile->platform->value : (string)$profile->platform;
             $caption = $this->getEffectiveCaption($profile);
             $limit = $this->getCharacterLimit($profile);
+            $settings = $this->platformSettings[$profile->id] ?? [];
+            $postType = $settings['post_type'] ?? 'feed';
 
             if (mb_strlen($caption) > $limit) {
                 $errors[] = "Caption for {$profile->name} exceeds {$plat} limit of {$limit} characters (current: " . mb_strlen($caption) . ").";
             }
 
-            if ($plat === 'instagram' && empty($this->selectedMediaAssetIds)) {
-                $errors[] = "Instagram profile '{$profile->name}' requires at least one image or video.";
+            if ($plat === 'instagram') {
+                if (empty($this->selectedMediaAssetIds)) {
+                    $errors[] = "Instagram profile '{$profile->name}' requires at least one image or video.";
+                } elseif ($postType === 'reel' && !$hasVideo) {
+                    $errors[] = "Instagram Reel on '{$profile->name}' requires an uploaded video (MP4/MOV).";
+                }
+            }
+
+            if ($plat === 'facebook') {
+                if ($postType === 'reel' && !$hasVideo) {
+                    $errors[] = "Facebook Reel on '{$profile->name}' requires an uploaded video (MP4/MOV).";
+                } elseif ($postType === 'story' && empty($this->selectedMediaAssetIds)) {
+                    $errors[] = "Facebook Story on '{$profile->name}' requires a photo or video.";
+                }
             }
 
             if ($plat === 'pinterest' && empty($this->selectedMediaAssetIds)) {
-                $errors[] = "Pinterest profile '{$profile->name}' requires an attached image for the Pin.";
+                $errors[] = "Pinterest profile '{$profile->name}' requires an attached image or video for the Pin.";
+            }
+
+            if ($plat === 'tiktok' && empty($this->selectedMediaAssetIds)) {
+                $errors[] = "TikTok profile '{$profile->name}' requires an attached video or photo.";
             }
 
             if ($plat === 'youtube') {
-                if (empty($this->selectedMediaAssetIds)) {
+                if (empty($this->selectedMediaAssetIds) || !$hasVideo) {
                     $errors[] = "YouTube profile '{$profile->name}' requires an uploaded video (MP4/MOV).";
                 }
-                $ytSettings = $this->platformSettings[$profile->id] ?? [];
-                $ytTitle = trim($ytSettings['title'] ?? '');
+                $ytTitle = trim($settings['title'] ?? '');
                 $captionTitle = trim(strtok($this->baseCaption, "\r\n") ?: '');
                 if (empty($ytTitle) && empty($captionTitle)) {
                     $errors[] = "YouTube profile '{$profile->name}' requires a Video Title.";

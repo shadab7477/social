@@ -69,6 +69,11 @@ Route::prefix('v1')->group(function () {
             Route::get('/billing', [WorkspaceResourcesApiController::class, 'billing']);
             Route::post('/billing/plan', [WorkspaceResourcesApiController::class, 'updatePlan']);
 
+            Route::get('/automations', [WorkspaceResourcesApiController::class, 'automations']);
+            Route::post('/automations', [WorkspaceResourcesApiController::class, 'storeAutomation']);
+            Route::patch('/automations/{ruleId}/toggle', [WorkspaceResourcesApiController::class, 'toggleAutomation']);
+            Route::delete('/automations/{ruleId}', [WorkspaceResourcesApiController::class, 'destroyAutomation']);
+
             Route::put('/settings/workspace', [WorkspaceResourcesApiController::class, 'updateWorkspaceSettings']);
         });
 
